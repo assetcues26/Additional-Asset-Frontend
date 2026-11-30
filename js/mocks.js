@@ -28,6 +28,19 @@
       detectedtagnumber: '10001882',
       tagnumbersource: 'decoded'
     },
+    CostRecommendation: {
+      CostLowerBound: 65000,
+      CostUpperBound: 80000,
+      PredictedCost: 72000,
+      CostRange: '65000-80000',
+      Currency: 'INR',
+      IdentifiedModel: 'ASUS VivoBook S14',
+      AssetClass: 'Laptop',
+      ValuationConfidence: 0.85,
+      CostReasoning: 'Based on current 2026 India market pricing for a new ASUS VivoBook S14 with comparable specs from authorised retailers and major e-commerce listings.',
+      ModelReleaseYear: 2023,
+      ModelEndYear: null
+    },
     request_id: '35b53632-mock-0001-aaaa-bbbbccccdddd',
     llm_provider: 'gemini',
     timings_ms: { total: 9000 },
@@ -123,6 +136,11 @@
             detectedtagnumber: null,
             tagnumbersource: 'NA'
           };
+          return { status: 200, body: body, latency: 9000 };
+
+        case 'nocost':
+          body = withInputs(SAMPLE, inputs);
+          Object.keys(body.CostRecommendation).forEach(function (k) { body.CostRecommendation[k] = null; });
           return { status: 200, body: body, latency: 9000 };
 
         case 'error502':

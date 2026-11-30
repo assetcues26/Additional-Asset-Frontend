@@ -37,7 +37,7 @@
     NameDescriptionReasoning: 'N: The name specifies an HP Victus laptop, but the image analysis confirms the tagged device is an Apple MacBook, creating a brand conflict.',
     DetectedTagNumberMatch: 'N',
     DetectedTagNumberMatchPercent: 0,
-    MatchingRan: { name_description: true, tag: true },
+    MatchingRan: { name_description: true, tag: true, cost: true },
     AssetClassName: 'CP',
     CategoryName: 'CP',
     SubCategoryId: 1019,
@@ -45,6 +45,16 @@
     MakeModelId: 6411,
     MakeModel: 'Apple Macbook',
     PineconeMode: 'aa_vision',
+    Cost: 50000,
+    Currency: 'INR',
+    AcquisitionDate: '15-03-2024',
+    CostCheck: 'FAIL',
+    CostLowerBound: 950000,
+    CostUpperBound: 1350000,
+    CostRange: '237500-5400000',
+    PredictedCost: 1150000,
+    ManualReview: true,
+    ManualReviewReasons: ['cost_check'],
     request_id: 'efc4b736-mock-0001-vc00-bbbbccccdddd',
     llm_provider: 'gemini',
     timings_ms: { total: 10000 },
@@ -148,6 +158,55 @@
     return body;
   }
 
+  var MARKET = { lower: 95000, upper: 135000, predicted: 115000 };
+  var COST_KEYS = ['Cost', 'Currency', 'AcquisitionDate', 'CostCheck', 'CostLowerBound', 'CostUpperBound', 'CostRange', 'PredictedCost'];
+
+  /** ISO "2024-03-15" → backend echo format "15-03-2024". */
+  function echoDate(v) {
+    var s = text(v);
+    if (!s) return null;
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    return m ? m[3] + '-' + m[2] + '-' + m[1] : s;
+  }
+
+  /**
+   * Mirrors the backend cost stage: with a cost → check mode (PASS/FAIL against an acceptance band of
+   * 0.25× market low … 4× market high); without → recommend mode (market range, no CostCheck).
+   */
+  function applyCost(body, inputs) {
+    inputs = inputs || {};
+    var cost = text(inputs.cost) != null && Number.isFinite(Number(inputs.cost)) ? Number(inputs.cost) : null;
+    body.Currency = text(inputs.currency) ? String(inputs.currency).toUpperCase() : 'INR';
+    body.AcquisitionDate = echoDate(inputs.acquisitionDate);
+    body.CostLowerBound = MARKET.lower;
+    body.CostUpperBound = MARKET.upper;
+    body.PredictedCost = MARKET.predicted;
+    if (cost != null) {
+      var lo = MARKET.lower * 0.25;
+      var hi = MARKET.upper * 4;
+      body.Cost = cost;
+      body.CostCheck = cost >= lo && cost <= hi ? 'PASS' : 'FAIL';
+      body.CostRange = lo + '-' + hi;
+    } else {
+      body.Cost = null;
+      body.CostCheck = null;
+      body.CostRange = MARKET.lower + '-' + MARKET.upper;
+    }
+    body.ManualReview = body.CostCheck === 'FAIL';
+    body.ManualReviewReasons = body.ManualReview ? ['cost_check'] : [];
+    body.MatchingRan.cost = true;
+    return body;
+  }
+
+  /** Cost stage disabled on the server: every cost field null. */
+  function noCost(body) {
+    COST_KEYS.forEach(function (k) { body[k] = null; });
+    body.ManualReview = false;
+    body.ManualReviewReasons = [];
+    body.MatchingRan.cost = false;
+    return body;
+  }
+
   function userFrom(inputs) {
     inputs = inputs || {};
     return {
@@ -182,14 +241,29 @@
           // Reacts to what was typed: Apple/MacBook or a generic "laptop" → match, another brand → mismatch, blank → skipped.
           user = userFrom(inputs);
           body = base(inputs, user);
-          return ok(applyVerdicts(body, nameVerdict(user), tagVerdict(user)));
+          return ok(applyCost(applyVerdicts(body, nameVerdict(user), tagVerdict(user)), inputs));
 
         case 'match':
           user = userOrDefault(inputs, DEFAULT_USER);
           body = base(inputs, user);
-          return ok(applyVerdicts(body,
+          applyVerdicts(body,
             { match: 'Y', pct: 94, ran: true, reason: 'Y: The registered record describes an Apple MacBook laptop, matching the device in the photo.' },
-            { match: 'Y', pct: 100, ran: true }));
+            { match: 'Y', pct: 100, ran: true });
+          return ok(applyCost(body, text(inputs && inputs.cost)
+            ? inputs
+            : Object.assign({}, inputs, { cost: '110000', acquisitionDate: (inputs && inputs.acquisitionDate) || '2024-03-15' })));
+
+        case 'costfail':
+          user = userFrom(inputs);
+          body = applyVerdicts(base(inputs, user), nameVerdict(user), tagVerdict(user));
+          COST_KEYS.concat(['ManualReview', 'ManualReviewReasons']).forEach(function (k) { body[k] = clone(SAMPLE[k]); });
+          body.MatchingRan.cost = true;
+          return ok(body);
+
+        case 'nocost':
+          user = userFrom(inputs);
+          body = applyVerdicts(base(inputs, user), nameVerdict(user), tagVerdict(user));
+          return ok(noCost(body));
 
         case 'mismatch':
           user = userOrDefault(inputs, {
@@ -198,27 +272,30 @@
             tagNumber: SAMPLE.UserTagNumber
           });
           body = base(inputs, user);
-          return ok(applyVerdicts(body,
+          applyVerdicts(body,
             { match: 'N', pct: 20, ran: true, reason: SAMPLE.NameDescriptionReasoning },
-            { match: 'N', pct: 0, ran: true }));
+            { match: 'N', pct: 0, ran: true });
+          if (text(inputs && inputs.cost)) return ok(applyCost(body, inputs));
+          body.MatchingRan.cost = true;
+          return ok(body);
 
         case 'skipped':
           user = { assetName: null, description: null, tagNumber: null };
           body = base(inputs, user);
-          return ok(applyVerdicts(body,
+          return ok(noCost(applyVerdicts(body,
             { match: null, pct: null, reason: null, ran: false },
-            { match: null, pct: null, ran: false }));
+            { match: null, pct: null, ran: false })));
 
         case 'partial':
           user = userFrom(inputs);
-          body = applyVerdicts(base(inputs, user), nameVerdict(user), tagVerdict(user));
+          body = applyCost(applyVerdicts(base(inputs, user), nameVerdict(user), tagVerdict(user)), inputs);
           body.MakeModel = null;
           body.MakeModelId = null;
           return ok(body);
 
         case 'none':
           user = userFrom(inputs);
-          body = applyVerdicts(base(inputs, user), nameVerdict(user), tagVerdict(user));
+          body = applyCost(applyVerdicts(base(inputs, user), nameVerdict(user), tagVerdict(user)), inputs);
           body.AssetClassName = null;
           body.CategoryName = null;
           body.SubCategoryId = null;
@@ -231,7 +308,7 @@
 
         case 'bad':
           user = userFrom(inputs);
-          body = applyVerdicts(base(inputs, user), nameVerdict(user), tagVerdict(user));
+          body = applyCost(applyVerdicts(base(inputs, user), nameVerdict(user), tagVerdict(user)), inputs);
           body.AssetCondition = {
             grade: 'Poor',
             condition_score: 3,
@@ -248,7 +325,7 @@
 
         case 'vision':
           user = userFrom(inputs);
-          body = applyVerdicts(base(inputs, user), nameVerdict(user), tagVerdict(user));
+          body = applyCost(applyVerdicts(base(inputs, user), nameVerdict(user), tagVerdict(user)), inputs);
           body.TagNumber.decodedtagnumber = null;
           return ok(body);
 
@@ -256,6 +333,7 @@
           user = userFrom(inputs);
           body = applyVerdicts(base(inputs, user), nameVerdict(user),
             user.tagNumber ? { match: 'N', pct: 0, ran: true } : { match: null, pct: null, ran: false });
+          applyCost(body, inputs);
           body.TagNumber = {
             decodedtagnumber: null,
             detectedtagnumber: null,

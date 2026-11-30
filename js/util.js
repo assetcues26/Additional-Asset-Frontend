@@ -74,7 +74,8 @@
     info: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 7v5m0-8h.01',
     chevron: 'M9 6l6 6-6 6',
     building: 'M4 20h16M6 20V6l6-3 6 3v14M10 10h.01M14 10h.01M10 14h.01M14 14h.01',
-    grid: 'M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 0h6v6h-6v-6z'
+    grid: 'M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 0h6v6h-6v-6z',
+    coins: 'M12 5c-4.4 0-8 1.3-8 3s3.6 3 8 3 8-1.3 8-3-3.6-3-8-3zM4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3'
   };
 
   /**
@@ -113,6 +114,44 @@
       var m = Math.floor(s / 60);
       var r = s % 60;
       return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+    },
+    /**
+     * @param {number|string|null} value
+     * @param {string|null} [currency] ISO code, e.g. INR
+     * @returns {string|null}
+     */
+    money: function (value, currency) {
+      if (value == null || value === '') return null;
+      var n = Number(value);
+      if (!Number.isFinite(n)) return null;
+      var code = currency ? String(currency).trim().toUpperCase() : '';
+      var locale = code === 'INR' || !code ? 'en-IN' : undefined;
+      if (/^[A-Z]{3}$/.test(code)) {
+        try {
+          return new Intl.NumberFormat(locale, { style: 'currency', currency: code, maximumFractionDigits: 0 }).format(n);
+        } catch (e) { /* unknown code — fall through */ }
+      }
+      var plain = n.toLocaleString(locale, { maximumFractionDigits: 0 });
+      return code ? plain + ' ' + code : plain;
+    },
+    /**
+     * Parse "6500-8000" → [6500, 8000].
+     * @param {string|null} s
+     * @returns {number[]|null}
+     */
+    parseRange: function (s) {
+      var m = /^\s*([\d.]+)\s*[-–]\s*([\d.]+)\s*$/.exec(String(s == null ? '' : s));
+      if (!m) return null;
+      var lo = Number(m[1]);
+      var hi = Number(m[2]);
+      return Number.isFinite(lo) && Number.isFinite(hi) ? [lo, hi] : null;
+    },
+    /** @returns {string|null} "₹6,500 – ₹8,000" */
+    moneyRange: function (lo, hi, currency) {
+      var a = AA.format.money(lo, currency);
+      var b = AA.format.money(hi, currency);
+      if (a && b) return a + ' – ' + b;
+      return a || b || null;
     }
   };
 

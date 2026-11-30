@@ -277,6 +277,63 @@
 
           <div class="divider"></div>
 
+          <div class="step-head">
+            <span id="step-cost-badge" class="step-badge">4</span>
+            <span class="step-head__title">Cost</span>
+            <span class="step-head__hint">Optional · checked against market price</span>
+          </div>
+
+          <div class="vc-cost-grid">
+            <div class="field" id="field-cost">
+              <div class="field__row">
+                <span class="field__label-text">Acquisition cost</span>
+                <span class="field__optional">Optional</span>
+              </div>
+              <div class="field__input-wrap">
+                <input id="input-cost" class="field__input" type="text" inputmode="decimal" autocomplete="off" maxlength="16" spellcheck="false" placeholder="e.g. 85000" aria-describedby="help-cost" />
+                <span class="field__check" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </div>
+              <div class="field__helper" id="help-cost">What was paid for the asset.</div>
+            </div>
+
+            <div class="field" id="field-currency">
+              <div class="field__row">
+                <span class="field__label-text">Currency</span>
+                <span class="field__optional">Optional</span>
+              </div>
+              <div class="field__input-wrap">
+                <input id="input-currency" class="field__input" type="text" list="vc-currency-list" autocomplete="off" maxlength="3" spellcheck="false" placeholder="e.g. INR" aria-describedby="help-currency" />
+                <span class="field__check" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 12l5 5L20 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+              </div>
+              <datalist id="vc-currency-list">
+                <option value="INR"></option>
+                <option value="USD"></option>
+                <option value="EUR"></option>
+                <option value="GBP"></option>
+                <option value="AED"></option>
+                <option value="SGD"></option>
+              </datalist>
+              <div class="field__helper" id="help-currency">Defaults to the customer’s currency.</div>
+            </div>
+
+            <div class="field" id="field-acquisitiondate">
+              <div class="field__row">
+                <span class="field__label-text">Acquisition date</span>
+                <span class="field__optional">Optional</span>
+              </div>
+              <div class="field__input-wrap">
+                <input id="input-acquisitiondate" class="field__input field__input--text" type="date" autocomplete="off" aria-describedby="help-acquisitiondate" />
+              </div>
+              <div class="field__helper" id="help-acquisitiondate">When the asset was bought.</div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
           <div id="validation-summary" class="validation-summary"></div>
           <div class="capture-actions capture-actions--desktop">
             <button type="button" class="btn btn--primary" data-action="analyze" aria-disabled="true">
@@ -406,6 +463,7 @@
         <div class="result-cards">
           <div id="result-hero"></div>
           <div id="result-validation"></div>
+          <div id="result-costcheck" hidden></div>
           <div id="result-class"></div>
           <div class="result-cond-tag">
             <div id="result-condition"></div>

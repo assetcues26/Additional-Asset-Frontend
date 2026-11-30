@@ -430,6 +430,56 @@
     });
   }
 
+  function costStat(label, value, extra) {
+    var tile = AA.el('div', { className: 'cost-stat' },
+      AA.el('div', { className: 'micro', text: label }),
+      AA.el('div', { className: 'cost-stat__value', text: value })
+    );
+    if (extra) tile.appendChild(extra);
+    return tile;
+  }
+
+  function renderCost(vm) {
+    var card = AA.$('#result-cost');
+    if (!card) return;
+    clear(card);
+    if (!vm.cost) {
+      card.hidden = true;
+      return;
+    }
+    var c = vm.cost;
+    card.hidden = false;
+    card.className = 'card result-card-enter';
+    card.style.setProperty('--i', '4');
+
+    card.appendChild(AA.el('div', { className: 'card__head' },
+      AA.el('span', { className: 'card__icon' }, AA.icon('coins', { size: 16 })),
+      AA.el('h3', { className: 'card__title', text: 'Cost estimate' }),
+      c.currency ? AA.el('span', { className: 'chip chip--mono card__head-right', text: c.currency }) : null
+    ));
+
+    var stats = AA.el('div', { className: 'cost-stats' });
+    var rangeText = AA.format.moneyRange(c.lower, c.upper, c.currency) || c.range;
+    if (rangeText) stats.appendChild(costStat('Estimated new price', rangeText));
+    if (c.confidence != null) {
+      var bar = AA.el('div', {
+        className: 'cost-meter',
+        attrs: { role: 'img', 'aria-label': 'Valuation confidence ' + c.confidence + ' percent' }
+      }, AA.el('span', { style: { width: c.confidence + '%' } }));
+      stats.appendChild(costStat('Valuation confidence', c.confidence + '%', bar));
+    }
+    if (stats.childNodes.length) card.appendChild(stats);
+
+    if (c.reasoning) {
+      card.appendChild(AA.el('p', { className: 'vc-reason' },
+        AA.el('span', { className: 'micro', text: 'Why' }),
+        document.createTextNode(c.reasoning)
+      ));
+    }
+
+    requestAnimationFrame(function () { card.classList.add('is-in'); });
+  }
+
   function wireActions(vm) {
     var another = AA.$('#btn-another');
     var edit = AA.$('#btn-edit');
@@ -484,6 +534,7 @@
       renderClassification(vm);
       renderCondition(vm);
       renderTag(vm);
+      renderCost(vm);
       wireActions(vm);
       AA.announce('Analysis complete. ' + vm.asset.name + '. Condition ' + (vm.condition ? vm.condition.grade : 'unavailable') + '.');
     }

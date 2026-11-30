@@ -270,7 +270,10 @@
         categoryId: AA.state.inputs.categoryId || undefined,
         assetName: optText(AA.state.inputs.assetName),
         description: optText(AA.state.inputs.description),
-        tagNumber: optText(AA.state.inputs.tagNumber)
+        tagNumber: optText(AA.state.inputs.tagNumber),
+        currency: optText(AA.state.inputs.currency),
+        acquisitionDate: optText(AA.state.inputs.acquisitionDate),
+        cost: optText(AA.state.inputs.cost)
       }, {
         onUploadProgress: function (pct) {
           AA.state.request.uploadPct = pct;

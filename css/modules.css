@@ -566,3 +566,93 @@
 }
 
 .vc-submitted .micro { margin-right: 4px; }
+
+/* ——— Cost (Additional Asset estimate + Validation cost check) ——— */
+.vc-cost-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--s-4);
+}
+
+@media (min-width: 640px) {
+  .vc-cost-grid { grid-template-columns: 1.2fr 0.8fr 1fr; }
+}
+
+#result-cost[hidden],
+#result-costcheck[hidden] { display: none; }
+
+.cost-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--s-3);
+  margin-bottom: var(--s-3);
+}
+
+.cost-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+
+.cost-stat__value {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.cost-stat__value--empty {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.cost-stat__sub {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.cost-stat--ok { border-color: var(--ok); background: var(--ok-100); }
+.cost-stat--ok .cost-stat__value { color: var(--ok); }
+.cost-stat--bad { border-color: var(--bad); background: var(--bad-100); }
+.cost-stat--bad .cost-stat__value { color: var(--bad); }
+
+.cost-meter {
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.cost-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand);
+}
+
+.vc-review {
+  margin-bottom: var(--s-3);
+  border-color: var(--bad);
+  background: var(--bad-100);
+}
+
+.vc-review > svg { color: var(--bad); }
+
+.vc-review__list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 13.5px;
+}
+
+#result-cost .vc-reason,
+#result-costcheck .vc-reason { margin-top: 0; }

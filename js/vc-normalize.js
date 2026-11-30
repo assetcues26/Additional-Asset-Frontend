@@ -53,6 +53,57 @@
     return text(bp);
   }
 
+  function numOrNull(v) {
+    if (v == null || v === '') return null;
+    var n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  /** "2024-03-15" / "15-03-2024" → "15 Mar 2024"; anything else is shown as-is. */
+  function prettyDate(v) {
+    var s = text(v);
+    if (!s) return null;
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s) || null;
+    var y, mo, d;
+    if (m) { y = m[1]; mo = m[2]; d = m[3]; }
+    else {
+      m = /^(\d{2})[-/](\d{2})[-/](\d{4})$/.exec(s);
+      if (!m) return s;
+      d = m[1]; mo = m[2]; y = m[3];
+    }
+    var dt = new Date(Number(y), Number(mo) - 1, Number(d));
+    if (isNaN(dt.getTime())) return s;
+    return dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  /**
+   * Cost outputs are top-level on the VC response; all null when the cost stage didn't run.
+   * @returns {object|null}
+   */
+  function costCheckOf(raw, inputs, ran) {
+    var check = String(raw.CostCheck || '').trim().toUpperCase();
+    var verdict = check === 'PASS' ? 'pass' : check === 'FAIL' ? 'fail' : null;
+    var reasons = Array.isArray(raw.ManualReviewReasons)
+      ? raw.ManualReviewReasons.map(text).filter(Boolean)
+      : [];
+    var c = {
+      verdict: verdict,
+      lower: numOrNull(raw.CostLowerBound),
+      upper: numOrNull(raw.CostUpperBound),
+      range: text(raw.CostRange),
+      predicted: numOrNull(raw.PredictedCost),
+      currency: text(raw.Currency) || text(inputs.currency),
+      userCost: numOrNull(raw.Cost) != null ? numOrNull(raw.Cost) : numOrNull(inputs.cost),
+      acquisitionDate: prettyDate(raw.AcquisitionDate) || prettyDate(inputs.acquisitionDate),
+      manualReview: raw.ManualReview === true,
+      reasons: reasons
+    };
+    var hasResult = c.verdict || c.lower != null || c.upper != null || c.range || c.predicted != null || c.manualReview;
+    if (!hasResult && c.userCost == null && !ran) return null;
+    c.hasResult = !!hasResult;
+    return c;
+  }
+
   /**
    * @param {object} raw
    * @param {object} inputs
@@ -99,6 +150,8 @@
       }
     };
 
+    vm.costCheck = costCheckOf(raw, inputs, ran.cost === true);
+
     var ac = raw.AssetCondition && typeof raw.AssetCondition === 'object' ? raw.AssetCondition : null;
     vm.copyPayload = {
       UserAssetName: raw.UserAssetName != null ? raw.UserAssetName : null,
@@ -127,7 +180,16 @@
       SubCategoryId: raw.SubCategoryId != null ? raw.SubCategoryId : null,
       SubCategoryName: raw.SubCategoryName != null ? raw.SubCategoryName : null,
       MakeModelId: raw.MakeModelId != null ? raw.MakeModelId : null,
-      MakeModel: raw.MakeModel != null ? raw.MakeModel : null
+      MakeModel: raw.MakeModel != null ? raw.MakeModel : null,
+      Cost: raw.Cost != null ? raw.Cost : null,
+      Currency: raw.Currency != null ? raw.Currency : null,
+      AcquisitionDate: raw.AcquisitionDate != null ? raw.AcquisitionDate : null,
+      CostCheck: raw.CostCheck != null ? raw.CostCheck : null,
+      CostLowerBound: raw.CostLowerBound != null ? raw.CostLowerBound : null,
+      CostUpperBound: raw.CostUpperBound != null ? raw.CostUpperBound : null,
+      CostRange: raw.CostRange != null ? raw.CostRange : null,
+      ManualReview: raw.ManualReview != null ? raw.ManualReview : null,
+      ManualReviewReasons: Array.isArray(raw.ManualReviewReasons) ? raw.ManualReviewReasons : []
     };
 
     return vm;
@@ -172,6 +234,23 @@
 
     var none = AA.normalize(AA.mocks.resolve('none', {}).body, {});
     assert(none.matchStatus === 'none', 'catalogue none');
+
+    var c = sample.costCheck;
+    assert(c && c.verdict === 'fail' && c.manualReview && c.reasons[0] === 'cost_check', 'cost FAIL → manual review');
+    assert(c.lower === 950000 && c.upper === 1350000 && c.range === '237500-5400000', 'cost bounds + range');
+    assert(sample.copyPayload.ManualReviewReasons.length === 1, 'copyPayload keeps ManualReviewReasons');
+
+    var pass = AA.normalize(AA.mocks.resolve('1', { cost: '100000', acquisitionDate: '2024-03-15' }).body, {});
+    assert(pass.costCheck.verdict === 'pass' && !pass.costCheck.manualReview, 'in-range cost → PASS');
+    assert(pass.costCheck.acquisitionDate === '15 Mar 2024', 'acquisition date formatted');
+
+    var low = AA.normalize(AA.mocks.resolve('1', { cost: '5000' }).body, {});
+    assert(low.costCheck.verdict === 'fail' && low.costCheck.manualReview, 'out-of-range cost → FAIL');
+
+    var rec = AA.normalize(AA.mocks.resolve('1', {}).body, {});
+    assert(rec.costCheck.verdict === null && rec.costCheck.range === '95000-135000', 'no cost → recommend range');
+
+    assert(AA.normalize(AA.mocks.resolve('nocost', {}).body, {}).costCheck === null, 'cost disabled → hidden');
 
     console.log('vc selftest done:', passed, 'passed,', failed, 'failed');
     return failed === 0;

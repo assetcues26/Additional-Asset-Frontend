@@ -40,4 +40,7 @@
   AA.state.inputs.assetName = '';
   AA.state.inputs.description = '';
   AA.state.inputs.tagNumber = '';
+  AA.state.inputs.cost = '';
+  AA.state.inputs.currency = '';
+  AA.state.inputs.acquisitionDate = '';
 })(window.AA = window.AA || {});

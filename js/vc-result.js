@@ -205,10 +205,11 @@
   function summaryChip(vm) {
     var n = vm.validation.name.verdict;
     var t = vm.validation.tag.verdict;
-    if (n === 'skipped' && t === 'skipped') {
+    if (n === 'skipped' && t === 'skipped' && !(vm.costCheck && vm.costCheck.manualReview)) {
       return AA.el('span', { className: 'chip chip--neutral vc-summary', text: 'Nothing to validate' });
     }
-    if (n === 'mismatch' || t === 'mismatch') {
+    var review = vm.costCheck && vm.costCheck.manualReview;
+    if (n === 'mismatch' || t === 'mismatch' || review) {
       return AA.el('span', { className: 'chip chip--bad vc-summary' }, AA.icon('alert', { size: 14 }), document.createTextNode('Needs review'));
     }
     return AA.el('span', { className: 'chip chip--ok vc-summary' }, AA.icon('check', { size: 14 }), document.createTextNode('Record verified'));
@@ -252,6 +253,113 @@
     });
   }
 
+  var REVIEW_REASONS = {
+    cost_check: 'Declared cost is outside the accepted price range.'
+  };
+
+  function reviewReason(code) {
+    if (REVIEW_REASONS[code]) return REVIEW_REASONS[code];
+    var s = String(code).replace(/[_-]+/g, ' ').trim();
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  function costTile(label, value, opts) {
+    opts = opts || {};
+    var tile = AA.el('div', { className: 'cost-stat' + (opts.tone ? ' cost-stat--' + opts.tone : '') },
+      AA.el('div', { className: 'micro', text: label }),
+      AA.el('div', {
+        className: 'cost-stat__value' + (value ? '' : ' cost-stat__value--empty'),
+        text: value || opts.emptyText || 'Not provided'
+      })
+    );
+    if (opts.sub) tile.appendChild(AA.el('div', { className: 'cost-stat__sub', text: opts.sub }));
+    return tile;
+  }
+
+  function costPill(c) {
+    if (c.verdict === 'pass') {
+      return AA.el('span', { className: 'verdict verdict--match' }, AA.icon('check', { size: 14 }), document.createTextNode('Pass'));
+    }
+    if (c.verdict === 'fail') {
+      return AA.el('span', { className: 'verdict verdict--mismatch' }, AA.icon('x', { size: 14 }), document.createTextNode('Fail'));
+    }
+    return AA.el('span', { className: 'verdict verdict--skipped' }, AA.icon('info', { size: 14 }),
+      document.createTextNode(c.hasResult ? 'Estimate only' : 'Not checked'));
+  }
+
+  function renderCostCheck(vm) {
+    var card = AA.$('#result-costcheck');
+    if (!card) return;
+    clear(card);
+    var c = vm.costCheck;
+    if (!c) {
+      card.hidden = true;
+      return;
+    }
+    card.hidden = false;
+    card.className = 'card result-card-enter';
+    card.style.setProperty('--i', '2');
+
+    card.appendChild(AA.el('div', { className: 'card__head' },
+      AA.el('span', { className: 'card__icon' }, AA.icon('coins', { size: 16 })),
+      AA.el('h3', { className: 'card__title', text: 'Cost check' }),
+      AA.el('span', { className: 'card__head-right' }, costPill(c))
+    ));
+
+    if (c.manualReview) {
+      var list = AA.el('ul', { className: 'vc-review__list' });
+      (c.reasons.length ? c.reasons : ['manual_review']).forEach(function (r) {
+        list.appendChild(AA.el('li', { text: reviewReason(r) }));
+      });
+      card.appendChild(AA.el('div', { className: 'callout vc-review' },
+        AA.icon('alert'),
+        AA.el('div', {},
+          AA.el('strong', { text: 'Manual review required' }),
+          list
+        )
+      ));
+    }
+
+    var checked = c.verdict != null;
+    var stats = AA.el('div', { className: 'cost-stats' });
+    var market = AA.format.moneyRange(c.lower, c.upper, c.currency);
+    var rangeBounds = AA.format.parseRange(c.range);
+    var rangeText = rangeBounds ? AA.format.moneyRange(rangeBounds[0], rangeBounds[1], c.currency) : c.range;
+
+    if (c.userCost != null || c.acquisitionDate || checked) {
+      stats.appendChild(costTile('Declared cost', AA.format.money(c.userCost, c.currency), {
+        tone: c.verdict === 'pass' ? 'ok' : c.verdict === 'fail' ? 'bad' : null,
+        sub: c.acquisitionDate ? 'Acquired ' + c.acquisitionDate : null
+      }));
+    }
+    if (market || !rangeText) {
+      stats.appendChild(costTile(checked ? 'Market price' : 'Estimated price', market, {
+        emptyText: 'Unavailable',
+        sub: c.predicted != null ? 'Predicted ' + AA.format.money(c.predicted, c.currency) : null
+      }));
+    }
+    if (rangeText && (checked || !market) && rangeText !== market) {
+      stats.appendChild(costTile(checked ? 'Accepted range' : 'Estimated range', rangeText));
+    }
+    card.appendChild(stats);
+
+    if (!c.hasResult) {
+      card.appendChild(AA.el('p', {
+        className: 'vc-reason',
+        text: 'No cost result came back for this asset — cost checking may be turned off on the server.'
+      }));
+    } else if (!checked) {
+      card.appendChild(AA.el('p', {
+        className: 'vc-reason',
+        text: c.userCost == null
+          ? 'Add the acquisition cost to check it against this range.'
+          : 'The server returned an estimate only — the declared cost was not checked.'
+      }));
+    }
+
+    requestAnimationFrame(function () { card.classList.add('is-in'); });
+  }
+
   function relabelHero() {
     var title = AA.$('#result-hero .card__title');
     if (title) title.textContent = 'Detected by AI';
@@ -276,6 +384,7 @@
     if (!vm) return;
     relabelHero();
     renderValidation(vm);
+    renderCostCheck(vm);
     wrapAnother();
   };
 })(window.AA = window.AA || {});

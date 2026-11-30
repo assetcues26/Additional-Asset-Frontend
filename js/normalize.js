@@ -116,6 +116,28 @@
       ? cleanId(raw.CustomerId)
       : (inputs.customerId ? Number(inputs.customerId) : null);
 
+    var cr = raw.CostRecommendation && typeof raw.CostRecommendation === 'object' ? raw.CostRecommendation : null;
+    var cost = null;
+    if (cr) {
+      var confRaw = cr.ValuationConfidence;
+      var conf = confRaw == null || confRaw === '' || !Number.isFinite(Number(confRaw)) ? null : Number(confRaw);
+      if (conf != null) conf = Math.max(0, Math.min(100, Math.round(conf <= 1 ? conf * 100 : conf)));
+      var bounds = AA.format.parseRange(cr.CostRange);
+      var lower = Number.isFinite(Number(cr.CostLowerBound)) && cr.CostLowerBound != null ? Number(cr.CostLowerBound) : (bounds ? bounds[0] : null);
+      var upper = Number.isFinite(Number(cr.CostUpperBound)) && cr.CostUpperBound != null ? Number(cr.CostUpperBound) : (bounds ? bounds[1] : null);
+      cost = {
+        range: cr.CostRange != null && String(cr.CostRange).trim() ? String(cr.CostRange).trim() : null,
+        lower: lower,
+        upper: upper,
+        currency: cr.Currency ? String(cr.Currency).trim() : null,
+        confidence: conf,
+        reasoning: cr.CostReasoning ? String(cr.CostReasoning).trim() : null
+      };
+      if (cost.range == null && cost.lower == null && cost.upper == null && cost.confidence == null && !cost.reasoning) {
+        cost = null;
+      }
+    }
+
     var copyPayload = {
       AssetName: raw.AssetName != null ? raw.AssetName : null,
       Description: raw.Description != null ? raw.Description : null,
@@ -145,6 +167,13 @@
         tagnumbersource: tn.tagnumbersource != null ? tn.tagnumbersource : null
       }
     };
+    if (cr) {
+      copyPayload.CostRecommendation = {
+        CostRange: cr.CostRange != null ? cr.CostRange : null,
+        ValuationConfidence: cr.ValuationConfidence != null ? cr.ValuationConfidence : null,
+        CostReasoning: cr.CostReasoning != null ? cr.CostReasoning : null
+      };
+    }
 
     return {
       asset: {
@@ -167,6 +196,7 @@
         primary: primary,
         relation: relation
       },
+      cost: cost,
       copyPayload: copyPayload
     };
   };
@@ -199,6 +229,10 @@
 
     var notag = AA.mocks.resolve('notag', {}).body;
     assert(AA.normalize(notag, {}).tag.relation === 'none', 'notag');
+
+    assert(full.cost && full.cost.confidence === 85 && full.cost.range === '65000-80000', 'cost mapped');
+    var nocost = AA.mocks.resolve('nocost', {}).body;
+    assert(AA.normalize(nocost, {}).cost === null, 'nocost hidden');
 
     console.log('selftest done:', ok, 'passed,', fail, 'failed');
     return fail === 0;

@@ -47,7 +47,10 @@
             categoryId: payload.categoryId,
             assetName: payload.assetName,
             description: payload.description,
-            tagNumber: payload.tagNumber
+            tagNumber: payload.tagNumber,
+            currency: payload.currency,
+            acquisitionDate: payload.acquisitionDate,
+            cost: payload.cost
           });
           if (!mock) {
             reject({ kind: 'server', message: 'Unknown mock' });
@@ -84,6 +87,9 @@
         if (payload.assetName) fd.append('assetname', String(payload.assetName));
         if (payload.description) fd.append('description', String(payload.description));
         if (payload.tagNumber) fd.append('tagnumber', String(payload.tagNumber));
+        if (payload.currency) fd.append('currency', String(payload.currency));
+        if (payload.acquisitionDate) fd.append('acquisitiondate', String(payload.acquisitionDate));
+        if (payload.cost) fd.append('cost', String(payload.cost));
 
         xhr = new XMLHttpRequest();
         AA.state.request.xhr = xhr;
