@@ -124,7 +124,7 @@
     });
   }
 
-  function nodeEl(label, name, id, fromInput, index, empty) {
+  function nodeEl(label, name, id, fromInput, index, empty, modelId) {
     var li = AA.el('li', {
       className: 'breadcrumb__node',
       dataset: { empty: empty ? 'true' : 'false' },
@@ -136,10 +136,17 @@
       li.appendChild(AA.el('span', {
         className: 'breadcrumb__id',
         text: '#' + id,
-        attrs: { title: 'ID' }
+        attrs: { title: modelId != null ? 'MakeModel ID' : 'ID' }
       }));
     } else if (empty) {
       li.appendChild(AA.el('span', { className: 'breadcrumb__id', text: '—' }));
+    }
+    if (modelId != null) {
+      li.appendChild(AA.el('span', {
+        className: 'breadcrumb__id',
+        text: '#' + modelId,
+        attrs: { title: 'Model ID' }
+      }));
     }
     if (fromInput) {
       var from = AA.el('div', { className: 'breadcrumb__from' }, AA.icon('info', { size: 12 }), document.createTextNode('Provided by you'));
@@ -198,7 +205,15 @@
         nodeEl('Asset class', c.assetClass.name, c.assetClass.id, c.assetClass.fromInput, 0, !c.assetClass.name),
         nodeEl('Category', c.category.name, c.category.id, c.category.fromInput, 1, !c.category.name),
         nodeEl('Sub-category', c.subCategory.name, c.subCategory.id, false, 2, !c.subCategory.name),
-        nodeEl('Make / model', c.makeModel.name, c.makeModel.id, false, 3, !c.makeModel.name)
+        nodeEl(
+          'Make / model',
+          c.makeModel.display || c.makeModel.name,
+          c.makeModel.id,
+          false,
+          3,
+          !(c.makeModel.display || c.makeModel.name),
+          c.makeModel.modelId
+        )
       ]);
     }
     card.appendChild(list);

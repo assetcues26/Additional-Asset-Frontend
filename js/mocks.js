@@ -6,10 +6,12 @@
     AssetName: 'ASUS Vivobook S laptop',
     Description: 'An ASUS Vivobook S laptop with an asset tag affixed to the palm rest.',
     AssetClassName: 'CP',
-    MakeModel: 'VivoBook S14',
+    MakeModel: 'ASUS',
+    Model: 'VivoBook S14',
     CategoryName: 'CP',
     SubCategoryName: 'LAPTOP',
     MakeModelId: 7240,
+    ModelId: 91001,
     CategoryId: 1015,
     CustomerId: 1063,
     AssetClassId: 1002,
@@ -75,7 +77,9 @@
         case 'partial':
           body = withInputs(SAMPLE, inputs);
           body.MakeModel = null;
+          body.Model = null;
           body.MakeModelId = null;
+          body.ModelId = null;
           return { status: 200, body: body, latency: 9000 };
 
         case 'none':
@@ -84,7 +88,9 @@
           body.CategoryName = null;
           body.SubCategoryName = null;
           body.MakeModel = null;
+          body.Model = null;
           body.MakeModelId = null;
+          body.ModelId = null;
           body.SubCategoryId = null;
           if (!(inputs && inputs.assetClassId)) body.AssetClassId = null;
           if (!(inputs && inputs.categoryId)) body.CategoryId = null;

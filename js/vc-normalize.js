@@ -181,6 +181,8 @@
       SubCategoryName: raw.SubCategoryName != null ? raw.SubCategoryName : null,
       MakeModelId: raw.MakeModelId != null ? raw.MakeModelId : null,
       MakeModel: raw.MakeModel != null ? raw.MakeModel : null,
+      Model: raw.Model != null ? raw.Model : null,
+      ModelId: raw.ModelId != null ? raw.ModelId : null,
       Cost: raw.Cost != null ? raw.Cost : null,
       Currency: raw.Currency != null ? raw.Currency : null,
       AcquisitionDate: raw.AcquisitionDate != null ? raw.AcquisitionDate : null,

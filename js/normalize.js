@@ -33,6 +33,19 @@
     return Math.max(lo, Math.min(hi, n));
   }
 
+  /** Compose make + model for display without duplicating identical strings. */
+  function displayMakeModel(make, model) {
+    if (make && model) {
+      var m = make.toLowerCase();
+      var o = model.toLowerCase();
+      if (m === o) return make;
+      if (m.indexOf(o) !== -1) return make;
+      if (o.indexOf(m) !== -1) return model;
+      return make + ' · ' + model;
+    }
+    return make || model || null;
+  }
+
   /**
    * @param {object} raw
    * @param {{customerId:string, assetClassId:string, categoryId:string}} inputs
@@ -45,11 +58,14 @@
     var categoryId = cleanId(raw.CategoryId);
     var subCategoryId = cleanId(raw.SubCategoryId);
     var makeModelId = cleanId(raw.MakeModelId);
+    var modelId = cleanId(raw.ModelId);
 
     var assetClassName = cleanName(raw.AssetClassName);
     var categoryName = cleanName(raw.CategoryName);
     var subCategoryName = cleanName(raw.SubCategoryName);
     var makeModelName = cleanName(raw.MakeModel);
+    var modelName = cleanName(raw.Model);
+    var makeModelDisplay = displayMakeModel(makeModelName, modelName);
 
     var fromAssetClass = !!(inputs.assetClassId && assetClassId != null &&
       String(assetClassId) === String(inputs.assetClassId));
@@ -57,7 +73,7 @@
       String(categoryId) === String(inputs.categoryId));
 
     var matchStatus = 'none';
-    if (subCategoryName && makeModelName) matchStatus = 'full';
+    if (subCategoryName && makeModelDisplay) matchStatus = 'full';
     else if (subCategoryName) matchStatus = 'partial';
 
     var condition = null;
@@ -143,9 +159,11 @@
       Description: raw.Description != null ? raw.Description : null,
       AssetClassName: raw.AssetClassName != null ? raw.AssetClassName : null,
       MakeModel: raw.MakeModel != null ? raw.MakeModel : null,
+      Model: raw.Model != null ? raw.Model : null,
       CategoryName: raw.CategoryName != null ? raw.CategoryName : null,
       SubCategoryName: raw.SubCategoryName != null ? raw.SubCategoryName : null,
       MakeModelId: raw.MakeModelId != null ? raw.MakeModelId : null,
+      ModelId: raw.ModelId != null ? raw.ModelId : null,
       CategoryId: raw.CategoryId != null ? raw.CategoryId : null,
       CustomerId: raw.CustomerId != null ? raw.CustomerId : null,
       AssetClassId: raw.AssetClassId != null ? raw.AssetClassId : null,
@@ -185,7 +203,13 @@
         assetClass: { name: assetClassName, id: assetClassId, fromInput: fromAssetClass },
         category: { name: categoryName, id: categoryId, fromInput: fromCategory },
         subCategory: { name: subCategoryName, id: subCategoryId },
-        makeModel: { name: makeModelName, id: makeModelId }
+        makeModel: {
+          name: makeModelName,
+          model: modelName,
+          display: makeModelDisplay,
+          id: makeModelId,
+          modelId: modelId
+        }
       },
       matchStatus: matchStatus,
       condition: condition,
@@ -211,6 +235,9 @@
     }
     var full = AA.normalize(AA.mocks.SAMPLE, { customerId: '1063' });
     assert(full.matchStatus === 'full', 'full matchStatus');
+    assert(full.classification.makeModel.model === 'VivoBook S14', 'model field');
+    assert(full.classification.makeModel.modelId === 91001, 'model id field');
+    assert(full.classification.makeModel.display === 'ASUS · VivoBook S14', 'make+model display');
     assert(full.tag.source === 'decoded', 'tag decoded');
     assert(full.tag.relation === 'match', 'tag match');
     assert(full.condition.score100 === 90, 'score100');

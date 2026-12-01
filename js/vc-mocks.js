@@ -43,7 +43,9 @@
     SubCategoryId: 1019,
     SubCategoryName: 'MACBOOK',
     MakeModelId: 6411,
-    MakeModel: 'Apple Macbook',
+    MakeModel: 'Apple',
+    Model: 'Macbook',
+    ModelId: 91002,
     PineconeMode: 'aa_vision',
     Cost: 50000,
     Currency: 'INR',
@@ -290,7 +292,9 @@
           user = userFrom(inputs);
           body = applyCost(applyVerdicts(base(inputs, user), nameVerdict(user), tagVerdict(user)), inputs);
           body.MakeModel = null;
+          body.Model = null;
           body.MakeModelId = null;
+          body.ModelId = null;
           return ok(body);
 
         case 'none':
@@ -302,6 +306,8 @@
           body.SubCategoryName = null;
           body.MakeModelId = null;
           body.MakeModel = null;
+          body.Model = null;
+          body.ModelId = null;
           if (!(inputs && inputs.categoryId)) body.CategoryId = null;
           if (!(inputs && inputs.assetClassId)) body.AssetClassId = null;
           return ok(body);
