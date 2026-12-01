@@ -683,6 +683,11 @@
   word-break: break-word;
 }
 
+@media (min-width: 1024px) {
+  .breadcrumb { gap: 2px; }
+  .breadcrumb__name { font-size: 15px; }
+}
+
 .breadcrumb__id {
   display: inline-flex;
   padding: 2px 8px;

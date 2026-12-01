@@ -124,7 +124,7 @@
     });
   }
 
-  function nodeEl(label, name, id, fromInput, index, empty, modelId) {
+  function nodeEl(label, name, id, fromInput, index, empty) {
     var li = AA.el('li', {
       className: 'breadcrumb__node',
       dataset: { empty: empty ? 'true' : 'false' },
@@ -136,17 +136,10 @@
       li.appendChild(AA.el('span', {
         className: 'breadcrumb__id',
         text: '#' + id,
-        attrs: { title: modelId != null ? 'MakeModel ID' : 'ID' }
+        attrs: { title: 'ID' }
       }));
     } else if (empty) {
       li.appendChild(AA.el('span', { className: 'breadcrumb__id', text: '—' }));
-    }
-    if (modelId != null) {
-      li.appendChild(AA.el('span', {
-        className: 'breadcrumb__id',
-        text: '#' + modelId,
-        attrs: { title: 'Model ID' }
-      }));
     }
     if (fromInput) {
       var from = AA.el('div', { className: 'breadcrumb__from' }, AA.icon('info', { size: 12 }), document.createTextNode('Provided by you'));
@@ -186,34 +179,32 @@
       });
     }
 
+    // Pinecone path: assetclass → category → subcategory → makemodel → model
+    var make = c.makeModel || {};
+    var model = c.model || {};
     if (vm.matchStatus === 'none') {
       appendPath([
         nodeEl('Asset class', c.assetClass.name, c.assetClass.id, c.assetClass.fromInput, 0, !c.assetClass.name),
         nodeEl('Category', c.category.name, c.category.id, c.category.fromInput, 1, !c.category.name),
         nodeEl('Sub-category', null, null, false, 2, true),
-        nodeEl('Make / model', null, null, false, 3, true)
+        nodeEl('Make', null, null, false, 3, true),
+        nodeEl('Model', null, null, false, 4, true)
       ]);
     } else if (vm.matchStatus === 'partial') {
       appendPath([
         nodeEl('Asset class', c.assetClass.name, c.assetClass.id, c.assetClass.fromInput, 0, !c.assetClass.name),
         nodeEl('Category', c.category.name, c.category.id, c.category.fromInput, 1, !c.category.name),
         nodeEl('Sub-category', c.subCategory.name, c.subCategory.id, false, 2, false),
-        nodeEl('Make / model', 'No make/model match', null, false, 3, true)
+        nodeEl('Make', 'No make match', null, false, 3, true),
+        nodeEl('Model', 'No model match', null, false, 4, true)
       ]);
     } else {
       appendPath([
         nodeEl('Asset class', c.assetClass.name, c.assetClass.id, c.assetClass.fromInput, 0, !c.assetClass.name),
         nodeEl('Category', c.category.name, c.category.id, c.category.fromInput, 1, !c.category.name),
         nodeEl('Sub-category', c.subCategory.name, c.subCategory.id, false, 2, !c.subCategory.name),
-        nodeEl(
-          'Make / model',
-          c.makeModel.display || c.makeModel.name,
-          c.makeModel.id,
-          false,
-          3,
-          !(c.makeModel.display || c.makeModel.name),
-          c.makeModel.modelId
-        )
+        nodeEl('Make', make.name, make.id, false, 3, !make.name),
+        nodeEl('Model', model.name, model.id, false, 4, !model.name)
       ]);
     }
     card.appendChild(list);
@@ -225,7 +216,7 @@
       card.appendChild(AA.el('p', {
         className: 'small',
         style: { marginTop: '12px' },
-        text: 'The category was matched, but this exact make/model isn\'t in your master data.'
+        text: 'The category was matched, but this exact make or model isn\'t in your master data.'
       }));
     } else {
       var call = AA.el('div', { className: 'callout', style: { marginTop: '16px' } });

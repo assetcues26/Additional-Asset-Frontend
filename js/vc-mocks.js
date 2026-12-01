@@ -45,7 +45,7 @@
     MakeModelId: 6411,
     MakeModel: 'Apple',
     Model: 'Macbook',
-    ModelId: 91002,
+    ModelId: 6412,
     PineconeMode: 'aa_vision',
     Cost: 50000,
     Currency: 'INR',
