@@ -81,7 +81,7 @@ Override via ⚙ on the Validation page (`vc.apiBase`) or `validation.html?api=h
 |------|-----------------|
 | Detected by AI | `DetectedAsset`, `Description`, `CustomerId` |
 | Validation against your record | Name/desc match Y/N/%/reasoning, tag match Y/N/%, compared with `UserAssetName` / `UserDescription` / `UserTagNumber`; tag location from `TagNumber.barcodeposition.position` when present; IDs `CustomerId`, `CategoryId`, `AssetClassId` |
-| Cost check | `CostCheck` (Pass / Fail / Estimate only), `Cost`, `AcquisitionDate`, `CostLowerBound`–`CostUpperBound` (market price), `PredictedCost`, `CostRange` (accepted range), `ManualReview` + `ManualReviewReasons`. Hidden when the backend returns no cost data |
+| Cost check | `CostCheck` (Pass / Fail / Estimate only), `Cost`, market L–U, `CostRange` (accepted L/1.5–U×1.5), `AcquisitionDate` + `AcquisitionDateValid` + model years, `ManualReview` + reasons. Hidden when the backend returns no cost data |
 | Classification | `AssetClassName`, `CategoryName`, `SubCategory*`, `MakeModel*` |
 | Condition / Tag | `AssetCondition`, `TagNumber` (same UI as Additional Asset) |
 
@@ -123,11 +123,11 @@ Mock data lives in:
 | `match` | Both checks pass |
 | `mismatch` | Postman-style sample (HP Victus vs Apple MacBook) |
 | `skipped` | Both checks Not checked, no cost result |
-| `costfail` | Outside market ± ₹2,000 → `CostCheck` PASS + Manual review |
+| `costfail` | Outside market ×1.5 → `CostCheck` PASS + Manual review |
 | `nocost` | Cost stage disabled (cost card hidden) |
 | `partial` / `none` / `bad` / `vision` / `notag` | Catalogue / condition variants |
 
-Cost in mocks: with a cost entered → always `CostCheck` PASS; Manual review if outside market L–U ± ₹2,000 (default mock market ₹95,000–₹1,35,000); without a cost → estimate only.
+Cost in mocks: with a cost entered → always `CostCheck` PASS; Manual review if outside market L/1.5 .. U×1.5 (default mock market ₹95,000–₹1,35,000). Acquisition year before model release / after end → same soft Manual review and an **Acquisition year** tile on the cost card.
 | `error400` / `error400img` / `error502` / `network` / `timeout` | Error paths |
 | `selftest=1` | Console assertions for the Validation view model |
 

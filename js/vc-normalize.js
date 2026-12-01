@@ -86,6 +86,10 @@
     var reasons = Array.isArray(raw.ManualReviewReasons)
       ? raw.ManualReviewReasons.map(text).filter(Boolean)
       : [];
+    var acqValid = raw.AcquisitionDateValid;
+    if (acqValid == null && typeof raw.acquisition_date_valid !== 'undefined') {
+      acqValid = raw.acquisition_date_valid;
+    }
     var c = {
       verdict: verdict,
       lower: numOrNull(raw.CostLowerBound),
@@ -95,6 +99,10 @@
       currency: text(raw.Currency) || text(inputs.currency),
       userCost: numOrNull(raw.Cost) != null ? numOrNull(raw.Cost) : numOrNull(inputs.cost),
       acquisitionDate: prettyDate(raw.AcquisitionDate) || prettyDate(inputs.acquisitionDate),
+      acquisitionDateValid: acqValid === true ? true : acqValid === false ? false : null,
+      acquisitionDateInvalidReason: text(raw.AcquisitionDateInvalidReason) || text(raw.acquisition_date_invalid_reason),
+      modelReleaseYear: numOrNull(raw.ModelReleaseYear),
+      modelEndYear: numOrNull(raw.ModelEndYear),
       manualReview: raw.ManualReview === true,
       reasons: reasons
     };
@@ -186,6 +194,10 @@
       Cost: raw.Cost != null ? raw.Cost : null,
       Currency: raw.Currency != null ? raw.Currency : null,
       AcquisitionDate: raw.AcquisitionDate != null ? raw.AcquisitionDate : null,
+      AcquisitionDateValid: raw.AcquisitionDateValid != null ? raw.AcquisitionDateValid : null,
+      AcquisitionDateInvalidReason: raw.AcquisitionDateInvalidReason != null ? raw.AcquisitionDateInvalidReason : null,
+      ModelReleaseYear: raw.ModelReleaseYear != null ? raw.ModelReleaseYear : null,
+      ModelEndYear: raw.ModelEndYear != null ? raw.ModelEndYear : null,
       CostCheck: raw.CostCheck != null ? raw.CostCheck : null,
       CostLowerBound: raw.CostLowerBound != null ? raw.CostLowerBound : null,
       CostUpperBound: raw.CostUpperBound != null ? raw.CostUpperBound : null,
@@ -238,16 +250,21 @@
     assert(none.matchStatus === 'none', 'catalogue none');
 
     var c = sample.costCheck;
-    assert(c && c.verdict === 'pass' && c.manualReview && c.reasons[0] === 'cost_check', 'outside market±2k → PASS + manual review');
-    assert(c.lower === 950000 && c.upper === 1350000 && c.range === '948000-1352000', 'cost bounds + ±2k range');
+    assert(c && c.verdict === 'pass' && c.manualReview && c.reasons[0] === 'cost_check', 'outside market×1.5 → PASS + manual review');
+    assert(c.lower === 950000 && c.upper === 1350000 && c.range === '633333.33-2025000', 'cost bounds + 1.5× range');
     assert(sample.copyPayload.ManualReviewReasons.length === 1, 'copyPayload keeps ManualReviewReasons');
 
     var pass = AA.normalize(AA.mocks.resolve('1', { cost: '100000', acquisitionDate: '2024-03-15' }).body, {});
     assert(pass.costCheck.verdict === 'pass' && !pass.costCheck.manualReview, 'in-range cost → PASS');
     assert(pass.costCheck.acquisitionDate === '15 Mar 2024', 'acquisition date formatted');
+    assert(pass.costCheck.acquisitionDateValid === true, 'in-lifecycle year → valid');
 
     var low = AA.normalize(AA.mocks.resolve('1', { cost: '5000' }).body, {});
     assert(low.costCheck.verdict === 'pass' && low.costCheck.manualReview, 'out-of-range cost → PASS + review');
+
+    var oldYear = AA.normalize(AA.mocks.resolve('1', { cost: '100000', acquisitionDate: '1999-01-01' }).body, {});
+    assert(oldYear.costCheck.acquisitionDateValid === false && oldYear.costCheck.manualReview, 'old year → review');
+    assert(oldYear.costCheck.reasons.indexOf('acquisition_date') !== -1, 'year reason listed');
 
     var rec = AA.normalize(AA.mocks.resolve('1', {}).body, {});
     assert(rec.costCheck.verdict === null && rec.costCheck.range === '95000-135000', 'no cost → recommend range');

@@ -50,10 +50,14 @@
     Cost: 50000,
     Currency: 'INR',
     AcquisitionDate: '15-03-2024',
+    AcquisitionDateValid: true,
+    AcquisitionDateInvalidReason: null,
+    ModelReleaseYear: 2022,
+    ModelEndYear: 2025,
     CostCheck: 'PASS',
     CostLowerBound: 950000,
     CostUpperBound: 1350000,
-    CostRange: '948000-1352000',
+    CostRange: '633333.33-2025000',
     PredictedCost: 1150000,
     ManualReview: true,
     ManualReviewReasons: ['cost_check'],
@@ -161,7 +165,10 @@
   }
 
   var MARKET = { lower: 95000, upper: 135000, predicted: 115000 };
-  var COST_KEYS = ['Cost', 'Currency', 'AcquisitionDate', 'CostCheck', 'CostLowerBound', 'CostUpperBound', 'CostRange', 'PredictedCost'];
+  var COST_KEYS = [
+    'Cost', 'Currency', 'AcquisitionDate', 'AcquisitionDateValid', 'AcquisitionDateInvalidReason',
+    'ModelReleaseYear', 'ModelEndYear', 'CostCheck', 'CostLowerBound', 'CostUpperBound', 'CostRange', 'PredictedCost'
+  ];
 
   /** ISO "2024-03-15" → backend echo format "15-03-2024". */
   function echoDate(v) {
@@ -171,35 +178,57 @@
     return m ? m[3] + '-' + m[2] + '-' + m[1] : s;
   }
 
-  var COST_TOL = 2000;
+  var COST_FACTOR = 1.5;
 
   /**
-   * Mirrors VCR cost policy: market L–U ± ₹2,000. Outside → ManualReview, CostCheck stays PASS
-   * (never FAIL for a pricing mismatch). No cost → recommend mode (market range only).
+   * Mirrors VCR cost policy: market L/1.5 .. U×1.5. Outside → ManualReview, CostCheck stays PASS.
+   * Acquisition year uses the same soft rule (review, never hard-fail the request).
    */
   function applyCost(body, inputs) {
     inputs = inputs || {};
     var cost = text(inputs.cost) != null && Number.isFinite(Number(inputs.cost)) ? Number(inputs.cost) : null;
+    var acq = echoDate(inputs.acquisitionDate);
     body.Currency = text(inputs.currency) ? String(inputs.currency).toUpperCase() : 'INR';
-    body.AcquisitionDate = echoDate(inputs.acquisitionDate);
+    body.AcquisitionDate = acq;
     body.CostLowerBound = MARKET.lower;
     body.CostUpperBound = MARKET.upper;
     body.PredictedCost = MARKET.predicted;
+    body.ModelReleaseYear = 2020;
+    body.ModelEndYear = 2025;
+
+    var reasons = [];
+    var acqYear = null;
+    if (acq) {
+      var ym = /^(\d{2})-(\d{2})-(\d{4})$/.exec(acq);
+      acqYear = ym ? Number(ym[3]) : null;
+    }
+    // Soft year check: before release or after end+1 → review (same soft policy as cost).
+    if (acqYear != null && (acqYear < body.ModelReleaseYear || acqYear > body.ModelEndYear + 1)) {
+      body.AcquisitionDateValid = false;
+      body.AcquisitionDateInvalidReason = acqYear < body.ModelReleaseYear ? 'before_release' : 'after_discontinuation';
+      reasons.push('acquisition_date');
+    } else if (acq) {
+      body.AcquisitionDateValid = true;
+      body.AcquisitionDateInvalidReason = null;
+    } else {
+      body.AcquisitionDateValid = null;
+      body.AcquisitionDateInvalidReason = null;
+    }
+
     if (cost != null) {
-      var softLo = MARKET.lower - COST_TOL;
-      var softHi = MARKET.upper + COST_TOL;
+      var softLo = Math.round((MARKET.lower / COST_FACTOR) * 100) / 100;
+      var softHi = Math.round((MARKET.upper * COST_FACTOR) * 100) / 100;
       body.Cost = cost;
       body.CostCheck = 'PASS';
       body.CostRange = softLo + '-' + softHi;
-      body.ManualReview = cost < softLo || cost > softHi;
-      body.ManualReviewReasons = body.ManualReview ? ['cost_check'] : [];
+      if (cost < softLo || cost > softHi) reasons.push('cost_check');
     } else {
       body.Cost = null;
       body.CostCheck = null;
       body.CostRange = MARKET.lower + '-' + MARKET.upper;
-      body.ManualReview = false;
-      body.ManualReviewReasons = [];
     }
+    body.ManualReview = reasons.length > 0;
+    body.ManualReviewReasons = reasons;
     body.MatchingRan.cost = true;
     return body;
   }

@@ -254,8 +254,15 @@
   }
 
   var REVIEW_REASONS = {
-    cost_check: 'Declared cost is more than ₹2,000 outside the market price range.',
-    acquisition_date: 'Acquisition date does not match the model year.'
+    cost_check: 'Declared cost is outside the market range by more than 1.5×.',
+    acquisition_date: 'Acquisition year does not match the model lifecycle.'
+  };
+
+  var YEAR_REASONS = {
+    future_date: 'Acquisition date is in the future.',
+    before_release: 'Acquisition date is before the model release year.',
+    after_discontinuation: 'Acquisition date is after the model was discontinued.',
+    invalid_release_year: 'Model release year is missing or invalid.'
   };
 
   function reviewReason(code) {
@@ -327,14 +334,13 @@
     var rangeBounds = AA.format.parseRange(c.range);
     var rangeText = rangeBounds ? AA.format.moneyRange(rangeBounds[0], rangeBounds[1], c.currency) : c.range;
 
-    if (c.userCost != null || c.acquisitionDate || checked) {
+    if (c.userCost != null || checked) {
       var costTone = null;
       if (c.verdict === 'fail') costTone = 'bad';
       else if (c.manualReview && (c.reasons || []).indexOf('cost_check') !== -1) costTone = 'bad';
       else if (c.verdict === 'pass') costTone = 'ok';
       stats.appendChild(costTile('Declared cost', AA.format.money(c.userCost, c.currency), {
-        tone: costTone,
-        sub: c.acquisitionDate ? 'Acquired ' + c.acquisitionDate : null
+        tone: costTone
       }));
     }
     if (market || !rangeText) {
@@ -344,7 +350,28 @@
       }));
     }
     if (rangeText && (checked || !market) && rangeText !== market) {
-      stats.appendChild(costTile(checked ? 'Accepted range' : 'Estimated range', rangeText));
+      stats.appendChild(costTile(checked ? 'Accepted range (1.5×)' : 'Estimated range', rangeText));
+    }
+    if (c.acquisitionDate || c.acquisitionDateValid != null || c.modelReleaseYear != null) {
+      var yearTone = c.acquisitionDateValid === false ? 'bad' : c.acquisitionDateValid === true ? 'ok' : null;
+      var yearSub = null;
+      if (c.modelReleaseYear != null || c.modelEndYear != null) {
+        yearSub = 'Model years '
+          + (c.modelReleaseYear != null ? c.modelReleaseYear : '?')
+          + '–'
+          + (c.modelEndYear != null ? c.modelEndYear : 'present');
+      } else if (c.acquisitionDateInvalidReason && YEAR_REASONS[c.acquisitionDateInvalidReason]) {
+        yearSub = YEAR_REASONS[c.acquisitionDateInvalidReason];
+      } else if (c.acquisitionDateValid === false) {
+        yearSub = 'Does not match model lifecycle';
+      } else if (c.acquisitionDateValid === true) {
+        yearSub = 'Matches model lifecycle';
+      }
+      stats.appendChild(costTile('Acquisition year', c.acquisitionDate, {
+        tone: yearTone,
+        emptyText: 'Not provided',
+        sub: yearSub
+      }));
     }
     card.appendChild(stats);
 
