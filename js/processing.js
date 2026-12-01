@@ -197,24 +197,15 @@
   function fastForward(done) {
     finishing = true;
     clearTimers();
-    var i = completedCount;
-    function step() {
-      if (i < stages.length) {
-        setStage(i, 'done');
-        completedCount = i + 1;
-        i++;
-        setProgress(Math.min(99, 70 + completedCount * 4));
-        window.setTimeout(step, AA.prefersReducedMotion() ? 0 : 140);
-      } else {
-        setProgress(100);
-        var scanner = AA.$('#scanner');
-        if (scanner) {
-          scanner.classList.add('is-locked', 'is-complete', 'is-flash');
-        }
-        window.setTimeout(done, AA.prefersReducedMotion() ? 0 : 350);
-      }
+    for (var i = completedCount; i < stages.length; i++) {
+      setStage(i, 'done');
     }
-    step();
+    completedCount = stages.length;
+    currentFraction = 1;
+    setProgress(100);
+    var scanner = AA.$('#scanner');
+    if (scanner) scanner.classList.add('is-locked', 'is-complete');
+    done();
   }
 
   function onSuccess(body) {

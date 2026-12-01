@@ -67,6 +67,12 @@
       return;
     }
 
+    // The answer is already in hand. Do not hold the result behind the processing crossfade.
+    if (prev === 'processing' && (name === 'result' || name === 'error')) {
+      swap();
+      return;
+    }
+
     if (document.startViewTransition && !AA.prefersReducedMotion()) {
       document.startViewTransition(function () { swap(); });
       return;
