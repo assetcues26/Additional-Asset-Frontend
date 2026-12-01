@@ -238,8 +238,8 @@
     assert(none.matchStatus === 'none', 'catalogue none');
 
     var c = sample.costCheck;
-    assert(c && c.verdict === 'fail' && c.manualReview && c.reasons[0] === 'cost_check', 'cost FAIL → manual review');
-    assert(c.lower === 950000 && c.upper === 1350000 && c.range === '237500-5400000', 'cost bounds + range');
+    assert(c && c.verdict === 'pass' && c.manualReview && c.reasons[0] === 'cost_check', 'outside market±2k → PASS + manual review');
+    assert(c.lower === 950000 && c.upper === 1350000 && c.range === '948000-1352000', 'cost bounds + ±2k range');
     assert(sample.copyPayload.ManualReviewReasons.length === 1, 'copyPayload keeps ManualReviewReasons');
 
     var pass = AA.normalize(AA.mocks.resolve('1', { cost: '100000', acquisitionDate: '2024-03-15' }).body, {});
@@ -247,7 +247,7 @@
     assert(pass.costCheck.acquisitionDate === '15 Mar 2024', 'acquisition date formatted');
 
     var low = AA.normalize(AA.mocks.resolve('1', { cost: '5000' }).body, {});
-    assert(low.costCheck.verdict === 'fail' && low.costCheck.manualReview, 'out-of-range cost → FAIL');
+    assert(low.costCheck.verdict === 'pass' && low.costCheck.manualReview, 'out-of-range cost → PASS + review');
 
     var rec = AA.normalize(AA.mocks.resolve('1', {}).body, {});
     assert(rec.costCheck.verdict === null && rec.costCheck.range === '95000-135000', 'no cost → recommend range');

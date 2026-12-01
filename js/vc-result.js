@@ -254,7 +254,8 @@
   }
 
   var REVIEW_REASONS = {
-    cost_check: 'Declared cost is outside the accepted price range.'
+    cost_check: 'Declared cost is more than ₹2,000 outside the market price range.',
+    acquisition_date: 'Acquisition date does not match the model year.'
   };
 
   function reviewReason(code) {
@@ -327,8 +328,12 @@
     var rangeText = rangeBounds ? AA.format.moneyRange(rangeBounds[0], rangeBounds[1], c.currency) : c.range;
 
     if (c.userCost != null || c.acquisitionDate || checked) {
+      var costTone = null;
+      if (c.verdict === 'fail') costTone = 'bad';
+      else if (c.manualReview && (c.reasons || []).indexOf('cost_check') !== -1) costTone = 'bad';
+      else if (c.verdict === 'pass') costTone = 'ok';
       stats.appendChild(costTile('Declared cost', AA.format.money(c.userCost, c.currency), {
-        tone: c.verdict === 'pass' ? 'ok' : c.verdict === 'fail' ? 'bad' : null,
+        tone: costTone,
         sub: c.acquisitionDate ? 'Acquired ' + c.acquisitionDate : null
       }));
     }

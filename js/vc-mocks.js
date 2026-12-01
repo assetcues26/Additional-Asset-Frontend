@@ -50,10 +50,10 @@
     Cost: 50000,
     Currency: 'INR',
     AcquisitionDate: '15-03-2024',
-    CostCheck: 'FAIL',
+    CostCheck: 'PASS',
     CostLowerBound: 950000,
     CostUpperBound: 1350000,
-    CostRange: '237500-5400000',
+    CostRange: '948000-1352000',
     PredictedCost: 1150000,
     ManualReview: true,
     ManualReviewReasons: ['cost_check'],
@@ -171,9 +171,11 @@
     return m ? m[3] + '-' + m[2] + '-' + m[1] : s;
   }
 
+  var COST_TOL = 2000;
+
   /**
-   * Mirrors the backend cost stage: with a cost → check mode (PASS/FAIL against an acceptance band of
-   * 0.25× market low … 4× market high); without → recommend mode (market range, no CostCheck).
+   * Mirrors VCR cost policy: market L–U ± ₹2,000. Outside → ManualReview, CostCheck stays PASS
+   * (never FAIL for a pricing mismatch). No cost → recommend mode (market range only).
    */
   function applyCost(body, inputs) {
     inputs = inputs || {};
@@ -184,18 +186,20 @@
     body.CostUpperBound = MARKET.upper;
     body.PredictedCost = MARKET.predicted;
     if (cost != null) {
-      var lo = MARKET.lower * 0.25;
-      var hi = MARKET.upper * 4;
+      var softLo = MARKET.lower - COST_TOL;
+      var softHi = MARKET.upper + COST_TOL;
       body.Cost = cost;
-      body.CostCheck = cost >= lo && cost <= hi ? 'PASS' : 'FAIL';
-      body.CostRange = lo + '-' + hi;
+      body.CostCheck = 'PASS';
+      body.CostRange = softLo + '-' + softHi;
+      body.ManualReview = cost < softLo || cost > softHi;
+      body.ManualReviewReasons = body.ManualReview ? ['cost_check'] : [];
     } else {
       body.Cost = null;
       body.CostCheck = null;
       body.CostRange = MARKET.lower + '-' + MARKET.upper;
+      body.ManualReview = false;
+      body.ManualReviewReasons = [];
     }
-    body.ManualReview = body.CostCheck === 'FAIL';
-    body.ManualReviewReasons = body.ManualReview ? ['cost_check'] : [];
     body.MatchingRan.cost = true;
     return body;
   }

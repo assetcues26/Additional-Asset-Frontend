@@ -123,11 +123,11 @@ Mock data lives in:
 | `match` | Both checks pass |
 | `mismatch` | Postman-style sample (HP Victus vs Apple MacBook) |
 | `skipped` | Both checks Not checked, no cost result |
-| `costfail` | Postman cost sample: `CostCheck` FAIL → Manual review |
+| `costfail` | Outside market ± ₹2,000 → `CostCheck` PASS + Manual review |
 | `nocost` | Cost stage disabled (cost card hidden) |
 | `partial` / `none` / `bad` / `vision` / `notag` | Catalogue / condition variants |
 
-Cost in mocks: with a cost entered → PASS if within ₹23,750–₹5,40,000 (0.25× market low … 4× market high), else FAIL + Manual review; without a cost → estimate only (₹95,000–₹1,35,000).
+Cost in mocks: with a cost entered → always `CostCheck` PASS; Manual review if outside market L–U ± ₹2,000 (default mock market ₹95,000–₹1,35,000); without a cost → estimate only.
 | `error400` / `error400img` / `error502` / `network` / `timeout` | Error paths |
 | `selftest=1` | Console assertions for the Validation view model |
 
