@@ -43,6 +43,10 @@
       ModelReleaseYear: 2023,
       ModelEndYear: null
     },
+    // Printed-label serial + one ID-card name → the backend sends no msg.
+    SuggestedSerialNo: 'N9NRKD01234567',
+    SuggestedUserName: 'Ravi Kumar',
+    msg: null,
     request_id: '35b53632-mock-0001-aaaa-bbbbccccdddd',
     llm_provider: 'gemini',
     timings_ms: { total: 9000 },
@@ -147,6 +151,29 @@
         case 'nocost':
           body = withInputs(SAMPLE, inputs);
           Object.keys(body.CostRecommendation).forEach(function (k) { body.CostRecommendation[k] = null; });
+          return { status: 200, body: body, latency: 9000 };
+
+        // Serial number & employee card variants (same wording as the backend's msg sentences).
+        case 'handwritten':
+          body = withInputs(SAMPLE, inputs);
+          body.SuggestedSerialNo = '7K21Q93';
+          body.SuggestedUserName = 'Ravi Kumar, Anita Shah';
+          body.msg = 'The ID card shows Ravi Kumar, but a handwritten note shows Anita Shah. ' +
+            'Serial number 7K21Q93 was read from a handwritten note. Please verify.';
+          return { status: 200, body: body, latency: 9000 };
+
+        case 'extractfail':
+          body = withInputs(SAMPLE, inputs);
+          body.SuggestedSerialNo = null;
+          body.SuggestedUserName = null;
+          body.msg = 'Serial number and employee name could not be read. Please check them manually.';
+          return { status: 200, body: body, latency: 9000 };
+
+        case 'noextract':
+          body = withInputs(SAMPLE, inputs);
+          body.SuggestedSerialNo = null;
+          body.SuggestedUserName = null;
+          body.msg = null;
           return { status: 200, body: body, latency: 9000 };
 
         case 'error502':

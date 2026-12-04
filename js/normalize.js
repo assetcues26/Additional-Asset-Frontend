@@ -141,6 +141,14 @@
       }
     }
 
+    // Serial number + user name read from the photos (suggestions, not validated).
+    // Empty-like values (null, "", "N/A") count as "not found".
+    var extraction = {
+      serialNo: cleanName(raw.SuggestedSerialNo),
+      userName: cleanName(raw.SuggestedUserName),
+      msg: cleanName(raw.msg)
+    };
+
     var copyPayload = {
       AssetName: raw.AssetName != null ? raw.AssetName : null,
       Description: raw.Description != null ? raw.Description : null,
@@ -170,7 +178,10 @@
         decodedtagnumber: tn.decodedtagnumber != null ? tn.decodedtagnumber : null,
         detectedtagnumber: tn.detectedtagnumber != null ? tn.detectedtagnumber : null,
         tagnumbersource: tn.tagnumbersource != null ? tn.tagnumbersource : null
-      }
+      },
+      SuggestedSerialNo: raw.SuggestedSerialNo != null ? raw.SuggestedSerialNo : null,
+      SuggestedUserName: raw.SuggestedUserName != null ? raw.SuggestedUserName : null,
+      msg: raw.msg != null ? raw.msg : null
     };
     if (cr) {
       copyPayload.CostRecommendation = {
@@ -203,6 +214,7 @@
         relation: relation
       },
       cost: cost,
+      extraction: extraction,
       copyPayload: copyPayload
     };
   };

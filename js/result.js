@@ -436,6 +436,89 @@
     });
   }
 
+  /** Small "Copy" button that copies `value` and briefly shows "Copied" (same behaviour as the tag card). */
+  function copyButton(value, label) {
+    var btn = AA.el('button', {
+      className: 'btn btn--ghost',
+      type: 'button',
+      attrs: { 'aria-label': label }
+    }, AA.icon('copy'), document.createTextNode('Copy'));
+    btn.addEventListener('click', function () {
+      AA.copy(String(value)).then(function () {
+        clear(btn);
+        btn.appendChild(AA.icon('check'));
+        btn.appendChild(document.createTextNode('Copied'));
+        AA.toast('Copied', { type: 'success' });
+        window.setTimeout(function () {
+          clear(btn);
+          btn.appendChild(AA.icon('copy'));
+          btn.appendChild(document.createTextNode('Copy'));
+        }, 1400);
+      });
+    });
+    return btn;
+  }
+
+  /**
+   * Serial number + user name read from the photos (SuggestedSerialNo / SuggestedUserName / msg).
+   * Always shown; an empty field says "not found"; msg appears as a yellow warning box.
+   */
+  function renderExtraction(vm) {
+    var card = AA.$('#result-extraction');
+    if (!card) return;
+    clear(card);
+    card.className = 'card result-card-enter';
+    card.style.setProperty('--i', '4');
+
+    var ex = vm.extraction || {};
+
+    card.appendChild(AA.el('div', { className: 'card__head' },
+      AA.el('span', { className: 'card__icon' }, AA.icon('tag', { size: 16 })),
+      AA.el('h3', { className: 'card__title', text: 'Serial number & employee' }),
+      AA.el('span', { className: 'chip chip--neutral card__head-right', text: 'Read from photo' })
+    ));
+
+    var rows = AA.el('div', { className: 'vc-compare' });
+
+    var serialRow = AA.el('div');
+    serialRow.appendChild(AA.el('div', { className: 'micro', text: 'Serial number detected' }));
+    if (ex.serialNo) {
+      var serialLine = AA.el('div', {
+        style: { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px 12px' }
+      });
+      serialLine.appendChild(AA.el('div', {
+        className: 'vc-compare__value vc-compare__value--mono',
+        text: ex.serialNo
+      }));
+      serialLine.appendChild(copyButton(ex.serialNo, 'Copy serial number'));
+      serialRow.appendChild(serialLine);
+    } else {
+      serialRow.appendChild(AA.el('div', {
+        className: 'vc-compare__value vc-compare__value--empty',
+        text: 'No serial number found'
+      }));
+    }
+    rows.appendChild(serialRow);
+
+    var userRow = AA.el('div');
+    userRow.appendChild(AA.el('div', { className: 'micro', text: 'Employee name detected' }));
+    userRow.appendChild(AA.el('div', {
+      className: 'vc-compare__value' + (ex.userName ? '' : ' vc-compare__value--empty'),
+      text: ex.userName || 'No employee name found'
+    }));
+    rows.appendChild(userRow);
+    card.appendChild(rows);
+
+    if (ex.msg) {
+      card.appendChild(AA.el('div', { className: 'callout', style: { marginTop: '16px' } },
+        AA.icon('alert'),
+        AA.el('div', { text: ex.msg })
+      ));
+    }
+
+    requestAnimationFrame(function () { card.classList.add('is-in'); });
+  }
+
   function costStat(label, value, extra) {
     var tile = AA.el('div', { className: 'cost-stat' },
       AA.el('div', { className: 'micro', text: label }),
@@ -540,6 +623,7 @@
       renderClassification(vm);
       renderCondition(vm);
       renderTag(vm);
+      renderExtraction(vm);
       renderCost(vm);
       wireActions(vm);
       AA.announce('Analysis complete. ' + vm.asset.name + '. Condition ' + (vm.condition ? vm.condition.grade : 'unavailable') + '.');

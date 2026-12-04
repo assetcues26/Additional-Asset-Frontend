@@ -203,7 +203,10 @@
       CostUpperBound: raw.CostUpperBound != null ? raw.CostUpperBound : null,
       CostRange: raw.CostRange != null ? raw.CostRange : null,
       ManualReview: raw.ManualReview != null ? raw.ManualReview : null,
-      ManualReviewReasons: Array.isArray(raw.ManualReviewReasons) ? raw.ManualReviewReasons : []
+      ManualReviewReasons: Array.isArray(raw.ManualReviewReasons) ? raw.ManualReviewReasons : [],
+      SuggestedSerialNo: raw.SuggestedSerialNo != null ? raw.SuggestedSerialNo : null,
+      SuggestedUserName: raw.SuggestedUserName != null ? raw.SuggestedUserName : null,
+      msg: raw.msg != null ? raw.msg : null
     };
 
     return vm;

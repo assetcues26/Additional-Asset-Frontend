@@ -3,6 +3,7 @@
   'use strict';
 
   var DETECTED_TAG = '1000013696';
+  var DEMO_SERIAL = 'C02ZK1PQMD6T';
 
   var SAMPLE = {
     UserAssetName: 'HP Victus Laptop',
@@ -61,6 +62,10 @@
     PredictedCost: 1150000,
     ManualReview: true,
     ManualReviewReasons: ['cost_check'],
+    // Name check failed in this sample → the backend sends the serial as "N/A"; the name is still returned.
+    SuggestedSerialNo: 'N/A',
+    SuggestedUserName: 'Ravi Kumar',
+    msg: null,
     request_id: 'efc4b736-mock-0001-vc00-bbbbccccdddd',
     llm_provider: 'gemini',
     timings_ms: { total: 10000 },
@@ -161,6 +166,8 @@
     body.DetectedTagNumberMatchPercent = tv.pct;
     body.MatchingRan = { name_description: nv.ran, tag: tv.ran };
     body.PineconeMode = nv.match === 'Y' ? 'identity' : 'aa_vision';
+    // Same rule as the backend: name check ran and is not Y → serial "N/A" (name still returned).
+    body.SuggestedSerialNo = nv.ran && nv.match !== 'Y' ? 'N/A' : DEMO_SERIAL;
     return body;
   }
 
@@ -380,6 +387,29 @@
             barcodereadability: 'N',
             barcodeposition: { position: 'NA' }
           };
+          return ok(body);
+
+        // Serial number & employee card variants (on top of the "match" sample; backend msg wording).
+        case 'handwritten':
+          body = AA.mocks.resolve('match', inputs).body;
+          body.SuggestedSerialNo = '7K21Q93';
+          body.SuggestedUserName = 'Ravi Kumar, Anita Shah';
+          body.msg = 'The ID card shows Ravi Kumar, but a handwritten note shows Anita Shah. ' +
+            'Serial number 7K21Q93 was read from a handwritten note. Please verify.';
+          return ok(body);
+
+        case 'extractfail':
+          body = AA.mocks.resolve('match', inputs).body;
+          body.SuggestedSerialNo = null;
+          body.SuggestedUserName = null;
+          body.msg = 'Serial number and employee name could not be read. Please check them manually.';
+          return ok(body);
+
+        case 'noextract':
+          body = AA.mocks.resolve('match', inputs).body;
+          body.SuggestedSerialNo = null;
+          body.SuggestedUserName = null;
+          body.msg = null;
           return ok(body);
 
         case 'error502':

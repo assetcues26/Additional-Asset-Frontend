@@ -44,7 +44,7 @@ After unlocking, `index.html` shows one card per module with a live health pill 
 |------|---------|
 | **Idle** | Asset + tag photos, Customer ID (optional Asset Class / Category) |
 | **Processing** | Stage timeline while `POST /api/additional_asset` runs (~10–30 s) |
-| **Result** | Name, description, master-data chain, condition, tag source, cost estimate (`CostRecommendation.CostRange`, `ValuationConfidence`, `CostReasoning`; hidden when all null) |
+| **Result** | Name, description, master-data chain, condition, tag source, serial number & employee (`SuggestedSerialNo`, `SuggestedUserName`, `msg` as a yellow warning; "not found" text when empty), cost estimate (`CostRecommendation.CostRange`, `ValuationConfidence`, `CostReasoning`; hidden when all null) |
 | **Error** | Mapped HTTP / network / timeout failures with retry |
 
 The backend auto-detects which photo is the asset vs the tag if the user swaps them. Partial master-data matches (HTTP 200 with nulls) are result states, not errors.
@@ -84,6 +84,7 @@ Override via ⚙ on the Validation page (`vc.apiBase`) or `validation.html?api=h
 | Cost check | `CostCheck` (Pass / Fail / Estimate only), `Cost`, market L–U, `CostRange` (accepted L/1.5–U×1.5), `AcquisitionDate` + `AcquisitionDateValid` + model years, `ManualReview` + reasons. Hidden when the backend returns no cost data |
 | Classification | `AssetClassName`, `CategoryName`, `SubCategory*`, `MakeModel*` |
 | Condition / Tag | `AssetCondition`, `TagNumber` (same UI as Additional Asset) |
+| Serial number & employee | `SuggestedSerialNo` ("Serial number detected"), `SuggestedUserName` ("Employee name detected", shown as sent), `msg` as a yellow warning box (same card as Additional Asset). Empty values, including `"N/A"` (name check failed), show "No serial number found" / "No employee name found" |
 
 Not shown: `MatchingRan`, `ImageAnalysis`, `PineconeMode`, timings, LLM usage. **Copy JSON** copies only the displayed fields. Checks the backend skipped (no name/desc, or no tag) show **Not checked** with a shortcut back to that field.
 
@@ -112,6 +113,7 @@ Mock data lives in:
 | `bad` | Poor condition + damage |
 | `vision` / `mismatch` / `notag` | Tag variants |
 | `nocost` | `CostRecommendation` all null (cost card hidden) |
+| `handwritten` / `extractfail` / `noextract` | Serial number & employee card: handwritten serial + two names + warning / "could not be read" warning / nothing found |
 | `error502` / `error400img` / `network` / `timeout` | Error paths |
 | `selftest=1` | Console assertions for `AA.normalize` |
 
@@ -126,6 +128,7 @@ Mock data lives in:
 | `costfail` | Outside market ×1.5 → `CostCheck` PASS + Manual review |
 | `nocost` | Cost stage disabled (cost card hidden) |
 | `partial` / `none` / `bad` / `vision` / `notag` | Catalogue / condition variants |
+| `handwritten` / `extractfail` / `noextract` | Serial number & employee card variants (on top of `match`). With `1`, a failed name check returns the serial as `"N/A"`, shown as not found |
 
 Cost in mocks: with a cost entered → always `CostCheck` PASS; Manual review if outside market L/1.5 .. U×1.5 (default mock market ₹95,000–₹1,35,000). Acquisition year before model release / after end → same soft Manual review and an **Acquisition year** tile on the cost card.
 | `error400` / `error400img` / `error502` / `network` / `timeout` | Error paths |
