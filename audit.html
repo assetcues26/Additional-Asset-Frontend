@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <title>Audit AI</title>
+  <link rel="icon" href="assetcues-logo.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/views.css" />
+  <link rel="stylesheet" href="css/motion.css" />
+  <link rel="stylesheet" href="css/modules.css" />
+  <link rel="stylesheet" href="css/audit.css" />
+</head>
+<body class="is-locked">
+  <header class="app-header">
+    <a href="#" class="app-header__brand" id="brand-home">
+      <span class="app-header__logo-chip">
+        <img class="app-header__logo" src="assetcues-logo.png" alt="AssetCues" width="146" height="36" />
+      </span>
+      <span class="app-header__title">Audit AI</span>
+    </a>
+    <div class="app-header__actions">
+      <a href="index.html" class="hub-back" id="hub-back" aria-label="All modules" title="All modules">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 0h6v6h-6v-6z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="hub-back__label">All modules</span>
+      </a>
+      <span id="mock-pill" class="mock-pill" hidden>Demo mode</span>
+      <div id="health-pill" class="health health--checking" role="status" aria-label="Checking service">
+        <span class="health__dot" aria-hidden="true"></span>
+        <span class="health__label">Checking…</span>
+      </div>
+      <button type="button" class="btn btn--icon" id="btn-lock" aria-label="Lock app" title="Lock">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.75"/>
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div class="settings-wrap">
+        <button type="button" class="btn btn--icon" id="btn-settings" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <div id="settings-popover" class="popover" hidden role="dialog" aria-label="Settings">
+          <h3 class="popover__title">Settings</h3>
+          <div class="field">
+            <div class="field__row"><label class="field__label-text" for="settings-api">API base URL</label></div>
+            <div class="field__input-wrap">
+              <input id="settings-api" class="field__input" type="url" placeholder="https://audit-ai-zn3b.onrender.com" autocomplete="off" spellcheck="false" />
+            </div>
+          </div>
+          <div id="settings-status" class="popover__status" aria-live="polite"></div>
+          <div class="popover__actions">
+            <button type="button" class="btn btn--secondary" id="settings-test">Test connection</button>
+            <button type="button" class="btn btn--primary" id="settings-save">Save</button>
+            <button type="button" class="btn btn--ghost" id="settings-reset">Reset to default</button>
+          </div>
+          <div class="divider"></div>
+          <div class="demo-row">
+            <label class="switch" for="settings-demo">
+              <input type="checkbox" id="settings-demo" role="switch" aria-labelledby="settings-demo-title" aria-describedby="settings-demo-desc" />
+              <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+            </label>
+            <div>
+              <div class="demo-row__title" id="settings-demo-title">Demo mode</div>
+              <div class="small" id="settings-demo-desc">Sample results. No calls to the service.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="app">
+    <!-- UPLOAD -->
+    <section id="view-idle" class="view" aria-labelledby="hero-title">
+      <div class="audit-hero">
+        <h1 id="hero-title" class="display">Audit an asset</h1>
+        <p class="idle-hero__sub">Add the photos taken at tagging and the photos taken now.</p>
+      </div>
+
+      <div class="card capture-card">
+        <div class="photo-areas">
+          <div class="pa pa--empty" id="pa-tagging">
+            <div class="step-head">
+              <span id="step-tagging-badge" class="step-badge">1</span>
+              <span class="step-head__title">Tagging photos</span>
+              <span class="pa__count">0 of 2</span>
+            </div>
+            <input class="dz__file" type="file" accept="image/jpeg,image/png,image/webp" multiple tabindex="-1" aria-hidden="true" />
+            <div class="pa__grid"></div>
+            <div class="pa__error" role="alert"></div>
+          </div>
+
+          <div class="pa pa--empty" id="pa-audit">
+            <div class="step-head">
+              <span id="step-audit-badge" class="step-badge">2</span>
+              <span class="step-head__title">Audit photos</span>
+              <span class="pa__count">0 of 3</span>
+            </div>
+            <input class="dz__file" type="file" accept="image/jpeg,image/png,image/webp" multiple tabindex="-1" aria-hidden="true" />
+            <div class="pa__grid"></div>
+            <div class="pa__error" role="alert"></div>
+          </div>
+        </div>
+        <p class="pa-note">Drop or click · JPG, PNG or WebP · up to 10 MB each · 1 or 2 tagging photos and 1 to 3 audit photos</p>
+
+        <details class="advanced">
+          <summary>Advanced</summary>
+          <div class="field advanced__field">
+            <div class="field__row">
+              <label class="field__label-text" for="input-tagnumber">Tag number</label>
+              <span class="field__optional">Optional</span>
+            </div>
+            <div class="field__input-wrap">
+              <input id="input-tagnumber" class="field__input" type="text" autocomplete="off" spellcheck="false" maxlength="128" aria-describedby="help-tagnumber" />
+            </div>
+            <div class="advanced__help" id="help-tagnumber">The registered tag number of this asset. When filled in, it is checked too.</div>
+          </div>
+          <div class="field advanced__field">
+            <div class="field__row">
+              <label class="field__label-text" for="input-assetname">Asset name</label>
+              <span class="field__optional">Optional</span>
+            </div>
+            <div class="field__input-wrap">
+              <input id="input-assetname" class="field__input" type="text" autocomplete="off" spellcheck="false" maxlength="200" aria-describedby="help-assetname" />
+            </div>
+            <div class="advanced__help" id="help-assetname">The registered name of this asset. When filled in, the photos are checked against it.</div>
+          </div>
+          <div class="field advanced__field">
+            <div class="field__row">
+              <label class="field__label-text" for="input-assetdescription">Asset description</label>
+              <span class="field__optional">Optional</span>
+            </div>
+            <div class="field__input-wrap">
+              <input id="input-assetdescription" class="field__input" type="text" autocomplete="off" spellcheck="false" maxlength="600" aria-describedby="help-assetdescription" />
+            </div>
+            <div class="advanced__help" id="help-assetdescription">Helps with the asset name. Used only when an asset name is filled in.</div>
+          </div>
+          <div class="field advanced__field">
+            <div class="field__row">
+              <label class="field__label-text" for="input-customerid">Customer ID</label>
+              <span class="field__optional">Optional</span>
+            </div>
+            <div class="field__input-wrap">
+              <input id="input-customerid" class="field__input" type="text" autocomplete="off" spellcheck="false" maxlength="100" aria-describedby="help-customerid" />
+            </div>
+            <div class="advanced__help" id="help-customerid">Sent with the audit and shown on the result. It does not change the checks.</div>
+          </div>
+        </details>
+
+        <div class="divider"></div>
+
+        <div id="size-line" class="size-line">Photos: 0 MB of 25 MB</div>
+        <div id="validation-summary" class="validation-summary"></div>
+        <div class="capture-actions capture-actions--desktop">
+          <button type="button" class="btn btn--primary" data-action="analyze" aria-disabled="true">
+            <span class="btn-label">Run audit</span>
+          </button>
+          <button type="button" class="btn btn--ghost" data-action="reset">Reset</button>
+          <span class="kbd-hint">⌘/Ctrl + Enter</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- WAITING -->
+    <section id="view-processing" class="view" hidden aria-hidden="true" aria-labelledby="proc-title">
+      <div class="card processing-card">
+        <div class="proc-head">
+          <div class="proc-head__left">
+            <h2 id="proc-title" class="h2" tabindex="-1">Running the audit…</h2>
+            <p class="small proc-keep">Please keep this tab open.</p>
+          </div>
+          <div class="proc-head__right">
+            <span id="proc-timer" class="proc-timer" aria-label="Elapsed time">00:00</span>
+            <button type="button" class="btn btn--ghost" id="btn-cancel">Cancel</button>
+          </div>
+        </div>
+
+        <div class="pair">
+          <figure class="pair__side">
+            <div class="scanner">
+              <img id="pair-tagging-img" class="scanner__img" alt="A tagging photo" />
+              <div class="scanner__line" aria-hidden="true"></div>
+            </div>
+            <figcaption class="pair__label glass-chip">At tagging</figcaption>
+            <span id="pair-tagging-count" class="pair__count glass-chip" aria-hidden="true"></span>
+          </figure>
+          <div class="pair__link" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M7 8h13m-4-4l4 4-4 4M17 16H4m4 4l-4-4 4-4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <figure class="pair__side">
+            <div class="scanner">
+              <img id="pair-audit-img" class="scanner__img" alt="An audit photo" />
+              <div class="scanner__line" aria-hidden="true"></div>
+            </div>
+            <figcaption class="pair__label glass-chip">At audit</figcaption>
+            <span id="pair-audit-count" class="pair__count glass-chip" aria-hidden="true"></span>
+          </figure>
+        </div>
+
+        <div id="proc-rotator" class="proc-rotator" aria-live="off">Uploading photos…</div>
+        <div id="progress-bar" class="progress-bar" role="progressbar" aria-label="Audit progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="progress-fill" class="progress-bar__fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULT -->
+    <section id="view-result" class="view" hidden aria-hidden="true" aria-labelledby="result-title">
+      <div id="result-verdict" class="verdict-banner">
+        <span id="result-verdict-icon" class="verdict-banner__icon" aria-hidden="true"></span>
+        <div class="verdict-banner__text">
+          <h2 id="result-title" class="h2" tabindex="-1"></h2>
+          <p id="result-msg" class="verdict-banner__msg"></p>
+        </div>
+        <button type="button" class="btn btn--secondary" id="btn-result-retry" hidden>Try again</button>
+      </div>
+
+      <div class="result-actions">
+        <button type="button" class="btn btn--primary" id="btn-another">Audit another asset</button>
+        <button type="button" class="btn btn--secondary" id="btn-edit">Edit photos</button>
+        <button type="button" class="btn btn--ghost" id="btn-copy-json">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 8h10v12H8zM6 16H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Copy JSON
+        </button>
+      </div>
+
+      <div id="result-customer" class="result-customer" hidden>
+        <span class="micro">Customer ID</span>
+        <span id="result-customer-value" class="result-customer__value"></span>
+      </div>
+
+      <div class="result-layout">
+        <div id="result-photos" class="rphotos"></div>
+        <div id="result-checks" class="checks"></div>
+      </div>
+    </section>
+
+    <!-- ERROR -->
+    <section id="view-error" class="view" hidden aria-hidden="true" aria-labelledby="error-title">
+      <div class="error-wrap">
+        <div class="card error-card">
+          <div class="error-illu" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+              <circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="2.5"/>
+              <path d="M24 14v13M24 33.5h.01" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h2 id="error-title" class="h2" tabindex="-1">Something went wrong</h2>
+          <p id="error-msg" class="error-card__msg"></p>
+          <div id="error-hint" class="callout error-hint" hidden></div>
+          <div class="error-actions">
+            <button type="button" class="btn btn--primary" id="btn-error-retry">Try again</button>
+            <button type="button" class="btn btn--secondary" id="btn-error-edit">Edit photos</button>
+            <button type="button" class="btn btn--ghost" id="btn-error-settings" hidden>Open settings</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="app-footer__inner">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 7v5m0-8h.01" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg>
+      AI-generated results. Please verify them.
+    </div>
+  </footer>
+
+  <!-- Phone: sticky actions -->
+  <div id="sticky-idle" class="sticky-actions" hidden>
+    <button type="button" class="btn btn--primary" data-action="analyze" aria-disabled="true">
+      <span class="btn-label">Run audit</span>
+    </button>
+  </div>
+  <div id="sticky-result" class="sticky-actions" hidden>
+    <button type="button" class="btn btn--primary" id="sticky-another">Audit another asset</button>
+  </div>
+
+  <div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="toasts" aria-live="polite"></div>
+
+  <!-- Soft access lock (SHA-256 + salt). The page starts only after unlocking. -->
+  <div id="lock-overlay" class="lock-overlay" role="dialog" aria-modal="true" aria-labelledby="lock-title" aria-hidden="false">
+    <form id="lock-form" class="lock-card" autocomplete="off">
+      <div class="lock-card__brand">
+        <span class="app-header__logo-chip">
+          <img class="app-header__logo" src="assetcues-logo.png" alt="" width="146" height="36" />
+        </span>
+      </div>
+      <h1 id="lock-title" class="lock-card__title">Access required</h1>
+      <p class="lock-card__sub">Enter the access password to use Audit AI.</p>
+      <label class="field" for="lock-password">
+        <div class="field__row"><span class="field__label-text">Password</span></div>
+        <div class="field__input-wrap">
+          <input id="lock-password" class="field__input" type="password" name="password" autocomplete="current-password" required />
+          <!-- Shows or hides the typed password. type="button": it must never send the form. -->
+          <button type="button" class="lock-card__eye" id="lock-toggle" aria-label="Show password" title="Show password" aria-pressed="false">
+            <svg class="lock-card__eye-on" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.75"/>
+            </svg>
+            <svg class="lock-card__eye-off" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.75"/>
+              <path d="M4 4l16 16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </label>
+      <div id="lock-error" class="lock-card__error" role="alert"></div>
+      <button type="submit" class="btn btn--primary lock-card__submit" id="lock-submit">
+        <span class="btn-label">Unlock</span>
+      </button>
+    </form>
+  </div>
+
+  <!-- js/config.js holds the module list and the access lock. Files in js/audit/ belong to this page
+       only; util, fx, toast and lock are shared with the other modules. -->
+  <script defer src="js/config.js"></script>
+  <script defer src="js/audit/config.js"></script>
+  <script defer src="js/util.js"></script>
+  <script defer src="js/audit/mocks.js"></script>
+  <script defer src="js/audit/errors.js"></script>
+  <script defer src="js/audit/normalize.js"></script>
+  <script defer src="js/audit/api.js"></script>
+  <script defer src="js/fx.js"></script>
+  <script defer src="js/toast.js"></script>
+  <script defer src="js/lock.js"></script>
+  <script defer src="js/audit/shell.js"></script>
+  <script defer src="js/audit/upload.js"></script>
+  <script defer src="js/audit/form.js"></script>
+  <script defer src="js/audit/processing.js"></script>
+  <script defer src="js/audit/result.js"></script>
+  <script defer src="js/audit/views.js"></script>
+  <script defer src="js/audit/main.js"></script>
+</body>
+</html>

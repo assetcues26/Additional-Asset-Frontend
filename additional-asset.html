@@ -431,6 +431,18 @@
         <div class="field__row"><span class="field__label-text">Password</span></div>
         <div class="field__input-wrap">
           <input id="lock-password" class="field__input" type="password" name="password" autocomplete="current-password" required />
+          <!-- Shows or hides the typed password. type="button": it must never send the form. -->
+          <button type="button" class="lock-card__eye" id="lock-toggle" aria-label="Show password" title="Show password" aria-pressed="false">
+            <svg class="lock-card__eye-on" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.75"/>
+            </svg>
+            <svg class="lock-card__eye-off" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.75"/>
+              <path d="M4 4l16 16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            </svg>
+          </button>
         </div>
       </label>
       <div id="lock-error" class="lock-card__error" role="alert"></div>

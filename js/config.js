@@ -17,6 +17,13 @@
         name: 'Validation & Catalogue',
         defaultApiBase: 'https://validation-catalogue-recommend.onrender.com',
         storageKey: 'vc.apiBase'
+      },
+      /* Audit AI has its own page and its own scripts (js/audit/), which read this entry. */
+      audit: {
+        page: 'audit.html',
+        name: 'Audit AI',
+        defaultApiBase: 'https://audit-ai-zn3b.onrender.com',
+        storageKey: 'audit.apiBase'
       }
     },
     ASSETS: {

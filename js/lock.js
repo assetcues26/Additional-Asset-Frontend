@@ -103,12 +103,24 @@
     } catch (e) { /* ignore */ }
   }
 
+  /** The eye button: show the typed password as text, or hide it again. */
+  function setPasswordShown(shown) {
+    var input = AA.$('#lock-password');
+    var toggle = AA.$('#lock-toggle');
+    if (input) input.type = shown ? 'text' : 'password';
+    if (toggle) {
+      toggle.setAttribute('aria-pressed', shown ? 'true' : 'false');
+      toggle.title = shown ? 'Hide password' : 'Show password';
+    }
+  }
+
   function showOverlay() {
     var el = AA.$('#lock-overlay');
     if (!el) return;
     el.hidden = false;
     el.setAttribute('aria-hidden', 'false');
     document.body.classList.add('is-locked');
+    setPasswordShown(false); // the lock always opens with the password hidden
     var input = AA.$('#lock-password');
     var err = AA.$('#lock-error');
     if (err) err.textContent = '';
@@ -124,6 +136,7 @@
     el.hidden = true;
     el.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('is-locked');
+    setPasswordShown(false); // a shown password is not left readable behind the page
   }
 
   function verify(password) {
@@ -188,6 +201,15 @@
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         attemptUnlock();
+      });
+    }
+
+    var toggle = AA.$('#lock-toggle');
+    if (toggle) {
+      // A mouse click must not take the typing cursor out of the password box.
+      toggle.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      toggle.addEventListener('click', function () {
+        setPasswordShown(toggle.getAttribute('aria-pressed') !== 'true');
       });
     }
 

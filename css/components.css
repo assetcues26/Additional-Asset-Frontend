@@ -338,7 +338,36 @@ body.is-locked .sticky-actions {
 .lock-card .field__input {
   font-family: var(--font-ui);
   letter-spacing: 0.08em;
+  padding-right: 52px; /* room for the eye button */
 }
+
+/* The eye button inside the password box: shows or hides the typed password (js/lock.js). */
+.lock-card__eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-sm);
+  color: var(--muted);
+}
+
+.lock-card__eye:hover { color: var(--ink); }
+.lock-card__eye:focus-visible { border-radius: var(--r-sm); }
+.lock-card__eye svg { width: 20px; height: 20px; }
+
+/* Open eye while the password is hidden, crossed eye while it is shown. */
+.lock-card__eye-off { display: none; }
+.lock-card__eye[aria-pressed="true"] .lock-card__eye-on { display: none; }
+.lock-card__eye[aria-pressed="true"] .lock-card__eye-off { display: block; }
+
+/* Edge adds its own eye to a password box: only ours is shown. */
+#lock-password::-ms-reveal,
+#lock-password::-ms-clear { display: none; }
 
 #btn-settings:hover,
 #btn-settings[aria-expanded="true"] {

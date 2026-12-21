@@ -1,16 +1,19 @@
 # AssetCues AI Modules — Frontend
 
-Plain **HTML + CSS + vanilla JS** UI for two backends. No bundler, no npm, no frameworks.
+Plain **HTML + CSS + vanilla JS** UI for three backends. No bundler, no npm, no frameworks.
 
 | Page | Role | Backend API |
 |------|------|-------------|
 | `index.html` | Hub: lock → choose a module | — |
 | `additional-asset.html` | Additional Asset | `POST /api/additional_asset` |
 | `validation.html` | Validation & Catalogue | `POST /api/validation_catalogue` |
+| `audit.html` | Audit AI | `POST /api/audit-ai` |
 
 Works by double-clicking `index.html` (`file://`) or from any static host (Vercel, Netlify, `python -m http.server`). Scripts are classic `<script defer>` on `window.AA` so `file://` works in Chrome.
 
-Both module pages share the same CSS and core JS (upload, form, processing, result, shell, lock, views). Validation adds small `js/vc-*.js` overlays; the Additional Asset analysis flow is unchanged.
+The Additional Asset and Validation pages share the same CSS and core JS (upload, form, processing, result, shell, lock, views). Validation adds small `js/vc-*.js` overlays; the Additional Asset analysis flow is unchanged.
+
+Audit AI is kept apart: its page has its own scripts (`js/audit/`) and its own stylesheet (`css/audit.css`). It shares only the base styles, the access lock, toasts and small helpers (`util.js`, `fx.js`, `toast.js`, `lock.js`), plus its entry in the module list in `js/config.js`.
 
 ---
 
@@ -23,7 +26,7 @@ python -m http.server 5510
 ```
 
 1. Unlock with the access password (default: `AssetCues#AA`).
-2. On the hub, pick a module — or turn **Demo mode** on to try both without any backend.
+2. On the hub, pick a module — or turn **Demo mode** on to try them all without any backend.
 3. For live calls, start the matching API (see [Backends](#backends) below) and set the API base in ⚙ settings if needed.
 
 ---
@@ -32,7 +35,8 @@ python -m http.server 5510
 
 After unlocking, `index.html` shows one card per module with a live health pill (uses each module’s saved API base).
 
-- **Demo mode** (`sessionStorage` key `aa.demoMode`) opens both modules with `?mock=1` — no API calls.
+- **Demo mode** (`sessionStorage` key `aa.demoMode`) opens every module with `?mock=1` — no API calls.
+- With three cards, the hub shows them in one row on a wide window (1180 px or more), otherwise two per row.
 - Each module header has **All modules** back to the hub (confirms if analysis is in progress).
 - Unlock is shared across pages for the tab session (`sessionStorage` `aa.unlocked`).
 
@@ -90,6 +94,29 @@ Not shown: `MatchingRan`, `ImageAnalysis`, `PineconeMode`, timings, LLM usage. *
 
 ---
 
+## Audit AI (`audit.html`)
+
+Compares the photos taken when an asset was tagged with the photos taken now, at audit, and shows the audit verdict. The page was copied from the standalone Audit AI frontend (`../audit-ai-frontend/`, which stays as it is); here it only gains the **All modules** button and takes its service address and the access lock from `js/config.js`.
+
+| | Fields |
+|--|--|
+| **Required** | 1 or 2 tagging photos, 1 to 3 audit photos |
+| **Optional** (under **Advanced**) | Tag number, Asset name, Asset description, Customer ID |
+
+Multipart: `TaggingImages`, `AuditImages` (one part per photo), plus `TagNumber`, `AssetName`, `AssetDescription`, `CustomerId` only when filled. UI accepts JPEG / PNG / WebP, ≤ **10 MB** a photo and ≤ **25 MB** for all photos. Timeout: **150 s** (the service stops an audit after 120 s).
+
+**Default API base:** `https://audit-ai-zn3b.onrender.com` (set in `MODULES.audit` in `js/config.js`)  
+Override via ⚙ on the Audit page (`audit.apiBase`) or `audit.html?api=https://host`.
+
+| Call | Path |
+|------|------|
+| Audit | `POST {API_BASE}/api/audit-ai` |
+| Health | `GET {API_BASE}/api/health` |
+
+**Result:** the verdict (Pass / Fail / Review) with its message, then one row per check — tag number, tag position, tag tampering, same asset, brand, condition, and asset name when one was typed — each with what was seen at tagging and at audit. **Copy JSON** copies the service's answer.
+
+---
+
 ## Mock mode (no backend)
 
 Mock data lives in:
@@ -98,10 +125,11 @@ Mock data lives in:
 |------|--------|
 | `js/mocks.js` | Additional Asset |
 | `js/vc-mocks.js` | Validation & Catalogue |
+| `js/audit/mocks.js` | Audit AI |
 
-`js/api.js` serves those samples when the URL has `?mock=…` (fake upload progress + latency). You still need photos + Customer ID on the form.
+`js/api.js` (`js/audit/api.js` on the Audit page) serves those samples when the URL has `?mock=…` (fake upload progress + latency). You still need photos on the form, and a Customer ID on the Additional Asset and Validation pages.
 
-**Hub:** turn on **Demo mode**, then open either card (`?mock=1`).
+**Hub:** turn on **Demo mode**, then open any card (`?mock=1`).
 
 **Additional Asset** (`additional-asset.html?mock=…`, ~9 s):
 
@@ -134,6 +162,21 @@ Cost in mocks: with a cost entered → always `CostCheck` PASS; Manual review if
 | `error400` / `error400img` / `error502` / `network` / `timeout` | Error paths |
 | `selftest=1` | Console assertions for the Validation view model |
 
+**Audit AI** (`audit.html?mock=…`, ~6 s):
+
+| Param | Behaviour |
+|-------|-----------|
+| `1` / `pass` | Audit passed |
+| `different` | A different asset in the audit photos (Fail) |
+| `tagoff` | Tag number one character off (Review) |
+| `notag` | Tag not readable in the audit photos (Fail) |
+| `tagunread` | Tag in the tagging photos could not be read (Review) |
+| `moved` | Tag moved to another place (Fail) |
+| `damage` | New damage since tagging (Fail) |
+| `assetname` | Photos do not fit the asset name typed under Advanced (Fail) |
+| `incomplete` | The audit call failed, no check ran |
+| `error400` / `error413` / `error504` / `network` | Error paths |
+
 Example: `http://127.0.0.1:5510/validation.html?mock=mismatch`
 
 ---
@@ -156,6 +199,8 @@ node -e "const c=require('crypto'); const salt='aa.frontend.lock.v1'; const pw='
 
 Do not put the plaintext password in `config.js`. Change the default before a public deploy if you want stronger gatekeeping.
 
+The password box has an eye button on every page (hub and the three modules): it shows or hides what was typed. The box goes back to hidden each time the lock screen opens or closes.
+
 ---
 
 ## Backends
@@ -164,16 +209,19 @@ Do not put the plaintext password in `config.js`. Change the default before a pu
 |--------|---------------|-------------------|--------|
 | Additional Asset | `../Additional Asset FastAPI/` | `http://localhost:8000` (or your FastAPI port) | Default in config points at the Render deploy |
 | Validation & Catalogue | `../Validation and Catalogue Recommend/` | `http://localhost:8001` | Default in config is the Render deploy |
+| Audit AI | `../audit-ai-singlecall/` | `http://localhost:8001` | Default in config is the Render deploy (`https://audit-ai-zn3b.onrender.com`) |
 
 Each backend must allow the frontend origin in CORS (`CORS_ALLOW_ORIGINS`). Without that you’ll see **Can't reach the service** from `file://` or another host. For local testing, `*` is fine; restrict origins in production.
 
-Settings ⚙ on each module page save **that module’s** API base only (`aa.apiBase` vs `vc.apiBase`).
+Settings ⚙ on each module page save **that module’s** API base only (`aa.apiBase`, `vc.apiBase`, `audit.apiBase`).
+
+The Render services sleep when idle. The first request after a pause can take up to a minute, so a hub pill may read **Service offline** at first and turn **Service online** when you come back to the tab.
 
 ---
 
 ## Deploy (static)
 
-Any static host works. On **Vercel**: import this repo, Framework Preset **Other**, output/root = this folder (no build command). Set production API bases in `js/config.js` (`DEFAULT_API_BASE` / `MODULES.vc.defaultApiBase`) or tell users to use Settings after deploy.
+Any static host works. On **Vercel**: import this repo, Framework Preset **Other**, output/root = this folder (no build command). Set production API bases in `js/config.js` (`DEFAULT_API_BASE` / `MODULES.vc.defaultApiBase` / `MODULES.audit.defaultApiBase`) or tell users to use Settings after deploy.
 
 ---
 
@@ -183,6 +231,7 @@ Any static host works. On **Vercel**: import this repo, Framework Preset **Other
 index.html                 # Hub: lock → module cards, demo mode
 additional-asset.html      # Additional Asset module
 validation.html            # Validation & Catalogue module
+audit.html                 # Audit AI module
 assetcues-logo.png         # Header + favicon
 assetcues-animation.webm   # Ambient idle hero (muted autoplay loop)
 IMPLEMENTATION_PLAN.md     # Original Additional Asset UX / design plan
@@ -191,6 +240,7 @@ IMPLEMENTATION_PLAN.md     # Original Additional Asset UX / design plan
 css/
   tokens.css  base.css  layout.css  components.css
   views.css   motion.css  modules.css
+  audit.css                # Audit AI page only
 
 js/
   config.js                # Defaults, stages, module registry → window.AA
@@ -202,6 +252,11 @@ js/
   util.js  errors.js  normalize.js  api.js  fx.js  toast.js
   lock.js  shell.js  upload.js  form.js
   processing.js  result.js  views.js  main.js
+  audit/                   # Audit AI page only
+    config.js              # Audit settings; reads MODULES.audit and the lock from ../config.js
+    mocks.js  errors.js  normalize.js  api.js
+    shell.js  upload.js  form.js
+    processing.js  result.js  views.js  main.js
 ```
 
 | Asset | Role |
@@ -232,6 +287,7 @@ External network: **Google Fonts** (Plus Jakarta Sans + JetBrains Mono). UI rema
 |-----|-------|---------|
 | `aa.apiBase` | localStorage | Additional Asset API base |
 | `vc.apiBase` | localStorage | Validation & Catalogue API base |
+| `audit.apiBase` | localStorage | Audit AI API base |
 | `aa.customerId` | localStorage | Last Customer ID (shared) |
 | `aa.introSeen` | localStorage | Intro / first-run flag |
 | `aa.unlocked` | sessionStorage | Soft lock unlocked for this tab |
@@ -243,4 +299,5 @@ External network: **Google Fonts** (Plus Jakarta Sans + JetBrains Mono). UI rema
 
 - Additional Asset FastAPI: `../Additional Asset FastAPI/`
 - Validation & Catalogue: `../Validation and Catalogue Recommend/`
+- Audit AI service: `../audit-ai-singlecall/`; standalone Audit AI frontend: `../audit-ai-frontend/`
 - Original Additional Asset UX plan: `IMPLEMENTATION_PLAN.md`
