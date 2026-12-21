@@ -199,7 +199,9 @@ node -e "const c=require('crypto'); const salt='aa.frontend.lock.v1'; const pw='
 
 Do not put the plaintext password in `config.js`. Change the default before a public deploy if you want stronger gatekeeping.
 
-The password box has an eye button on every page (hub and the three modules): it shows or hides what was typed. The box goes back to hidden each time the lock screen opens or closes.
+The lock screen is the sign-in screen in `signin/` (`signin.css`, `signin.js`; see `signin/README.md`), the same on every page (hub and the three modules): a card with a blue panel and a password box. On opening the panel sweeps in and its balls drift and follow the mouse; on the right password the blue panel sweeps across the card and the screen fades onto the page. `signin/` only draws the screen; `js/lock.js` gives it the password check and remembers the unlock. Open `signin/demo.html` to try the screen on its own.
+
+The password box has an eye button: it shows or hides what was typed. The box goes back to hidden each time the lock screen opens or closes.
 
 ---
 
@@ -257,6 +259,11 @@ js/
     mocks.js  errors.js  normalize.js  api.js
     shell.js  upload.js  form.js
     processing.js  result.js  views.js  main.js
+
+signin/                    # The sign-in (lock) screen: a self-contained piece, used by all four pages
+  signin.css  signin.js    # The screen and its unlock animation; holds no password
+  demo.html                # Try it on its own
+  README.md                # How to use it in another project
 ```
 
 | Asset | Role |

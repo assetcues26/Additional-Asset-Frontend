@@ -81,20 +81,6 @@
 .popover .divider { margin: var(--s-4) 0; }
 .popover .btn--primary { height: 44px; }
 
-.lock-overlay { background: #fff; }
-
-.lock-card {
-  border-color: var(--hairline);
-  box-shadow: 0 16px 48px rgba(20, 24, 31, 0.08);
-}
-
-.lock-card__submit {
-  width: 100%;
-  margin-top: 8px;
-}
-
-/* The eye button of the password box is styled in components.css, for every page's lock. */
-
 .is-shaking { animation: shake 280ms var(--ease-out); }
 
 /* A heading that gets the focus from code (after a view change) shows no ring. */

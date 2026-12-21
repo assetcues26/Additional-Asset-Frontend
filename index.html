@@ -14,11 +14,12 @@
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/layout.css" />
   <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="signin/signin.css" />
   <link rel="stylesheet" href="css/views.css" />
   <link rel="stylesheet" href="css/motion.css" />
   <link rel="stylesheet" href="css/modules.css" />
 </head>
-<body class="is-locked">
+<body class="is-locked" data-lock-name="AssetCues AI modules">
   <div class="page-bg" aria-hidden="true">
     <div class="page-bg__dots"></div>
     <div class="page-bg__sweep"></div>
@@ -185,44 +186,12 @@
   <div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   <div id="toasts" aria-live="polite"></div>
 
-  <div id="lock-overlay" class="lock-overlay" role="dialog" aria-modal="true" aria-labelledby="lock-title" aria-hidden="false">
-    <form id="lock-form" class="lock-card" autocomplete="off">
-      <div class="lock-card__brand">
-        <span class="app-header__logo-chip">
-          <img class="app-header__logo" src="assetcues-logo.png" alt="" width="146" height="36" />
-        </span>
-      </div>
-      <h1 id="lock-title" class="lock-card__title">Access required</h1>
-      <p class="lock-card__sub">Enter the access password to use AssetCues AI modules.</p>
-      <label class="field" for="lock-password">
-        <div class="field__row"><span class="field__label-text">Password</span></div>
-        <div class="field__input-wrap">
-          <input id="lock-password" class="field__input" type="password" name="password" autocomplete="current-password" required />
-          <!-- Shows or hides the typed password. type="button": it must never send the form. -->
-          <button type="button" class="lock-card__eye" id="lock-toggle" aria-label="Show password" title="Show password" aria-pressed="false">
-            <svg class="lock-card__eye-on" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.75"/>
-            </svg>
-            <svg class="lock-card__eye-off" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.75"/>
-              <path d="M4 4l16 16" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
-            </svg>
-          </button>
-        </div>
-      </label>
-      <div id="lock-error" class="lock-card__error" role="alert"></div>
-      <button type="submit" class="btn btn--primary" id="lock-submit" style="width:100%;margin-top:8px">
-        <span class="btn-label">Unlock</span>
-      </button>
-    </form>
-  </div>
-
   <script defer src="js/config.js"></script>
   <script defer src="js/util.js"></script>
   <script defer src="js/fx.js"></script>
   <script defer src="js/toast.js"></script>
+  <!-- The sign-in screen itself (signin/); js/lock.js gives it the password check. -->
+  <script defer src="signin/signin.js"></script>
   <script defer src="js/lock.js"></script>
   <script defer src="js/hub.js"></script>
 </body>

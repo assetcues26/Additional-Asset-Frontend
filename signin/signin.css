@@ -1,0 +1,466 @@
+/* AssetCues sign-in screen: the styles of signin.js. Every class starts with "acs", so nothing
+   here touches the page behind it. A page can change the look by setting the --acs-* values
+   on .acs (see README.md in this folder). */
+
+.acs {
+  /* Colours */
+  --acs-blue-1: #4A68CC;          /* the panel, top-left */
+  --acs-blue-2: #374EA1;          /* the panel, middle: the AssetCues brand blue */
+  --acs-blue-3: #2A3B84;          /* the panel, bottom-right */
+  --acs-ink: #14181F;
+  --acs-muted: #667085;
+  --acs-line: #D9DEEA;
+  --acs-bad: #B42318;
+  --acs-card: #FFFFFF;
+  --acs-page: #F4F6FB;
+  /* Above the page, below its toasts. */
+  --acs-z: 100;
+
+  position: fixed;
+  inset: 0;
+  z-index: var(--acs-z);
+  display: flex;
+  overflow: auto;
+  padding: 24px;
+  box-sizing: border-box;
+  font-family: inherit;
+  color: var(--acs-ink);
+  background:
+    radial-gradient(ellipse 60% 50% at 12% 0%, rgba(55, 78, 161, 0.13), transparent 62%),
+    radial-gradient(ellipse 50% 42% at 96% 100%, rgba(0, 178, 185, 0.12), transparent 62%),
+    var(--acs-page);
+  opacity: 1;
+  transition: opacity 320ms ease;
+}
+
+.acs[hidden] { display: none !important; }
+
+/* While the screen is up, the page behind it does not scroll (set on <html> by signin.js). */
+html.acs-open { overflow: hidden; }
+
+.acs *,
+.acs *::before,
+.acs *::after { box-sizing: border-box; }
+
+/* ——— The card ——— */
+.acs__card {
+  /* Read by signin.js: which way the panel sweeps, and how tall the blue band is when the
+     card is tall (see the phone layout at the end of this file). */
+  --acs-layout: wide;
+  --acs-band: 160px;
+
+  position: relative;
+  isolation: isolate;
+  margin: auto;
+  width: min(920px, 100%);
+  min-height: 520px;
+  border-radius: 28px;
+  overflow: hidden;
+  background: var(--acs-card);
+  box-shadow: 0 4px 10px rgba(20, 24, 31, 0.05), 0 28px 70px rgba(31, 45, 90, 0.20);
+  opacity: 0;
+  transform: translateY(18px) scale(0.985);
+  transition: opacity 420ms ease, transform 520ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.acs--in .acs__card {
+  opacity: 1;
+  transform: none;
+}
+
+/* ——— The white side ——— */
+.acs__form-side {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 40px;
+  transition: opacity 220ms ease, transform 320ms ease;
+}
+
+.acs__form {
+  width: min(100%, 320px);
+  margin: 0;
+}
+
+.acs__logo {
+  display: block;
+  height: 34px;
+  width: auto;
+  max-width: 100%;
+  margin: 0 0 28px;
+}
+
+.acs__title {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--acs-ink);
+}
+
+.acs__sub {
+  margin: 8px 0 24px;
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--acs-muted);
+}
+
+.acs__label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--acs-ink);
+}
+
+.acs__input-wrap { position: relative; }
+
+.acs__input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  padding: 0 52px 0 14px; /* room for the eye button */
+  border: 1px solid var(--acs-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--acs-ink);
+  font: inherit;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.acs__input:focus {
+  border-color: var(--acs-blue-2);
+  box-shadow: 0 0 0 3px rgba(55, 78, 161, 0.24);
+}
+
+/* Edge adds its own eye to a password box: only ours is shown. */
+.acs__input::-ms-reveal,
+.acs__input::-ms-clear { display: none; }
+
+.acs__eye {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--acs-muted);
+  cursor: pointer;
+}
+
+.acs__eye:hover { color: var(--acs-ink); }
+.acs__eye:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(55, 78, 161, 0.28); }
+.acs__eye svg { display: block; width: 20px; height: 20px; }
+
+/* Open eye while the password is hidden, crossed eye while it is shown. */
+.acs__eye .acs__eye-off { display: none; }
+.acs__eye[aria-pressed="true"] .acs__eye-on { display: none; }
+.acs__eye[aria-pressed="true"] .acs__eye-off { display: block; }
+
+.acs__error {
+  min-height: 20px;
+  margin: 8px 0 4px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--acs-bad);
+}
+
+.acs__submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--acs-blue-2);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(55, 78, 161, 0.28);
+  transition: background 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.acs__submit:hover { background: var(--acs-blue-3); }
+.acs__submit:active { transform: translateY(1px); }
+.acs__submit:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(55, 78, 161, 0.34); }
+.acs__submit[aria-disabled="true"] { opacity: 0.75; cursor: default; }
+
+/* ——— The blue panel ——— */
+.acs__wave {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.acs__stop-a { stop-color: var(--acs-blue-1); }
+.acs__stop-b { stop-color: var(--acs-blue-2); }
+.acs__stop-c { stop-color: var(--acs-blue-3); }
+
+.acs__panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: 40%;
+  padding: 52px 0 0 44px;
+  color: #fff;
+  pointer-events: none;
+  transition: opacity 260ms ease, transform 360ms ease;
+}
+
+.acs__heading {
+  font-size: 32px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.acs__tagline {
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* ——— The glossy balls ——— */
+.acs__balls {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+
+.acs__ball {
+  /* How far this ball follows the mouse (signin.js sets --acs-px and --acs-py, -1 to 1). */
+  --acs-depth: 14px;
+
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, #B9C9FF 0%, #7691EE 22%, #4862C0 52%, #2F4396 78%, #24347A 100%);
+  box-shadow:
+    0 22px 34px rgba(20, 30, 80, 0.30),
+    inset -10px -14px 26px rgba(15, 24, 76, 0.40),
+    inset 8px 10px 18px rgba(255, 255, 255, 0.22);
+  /* Drifting (transform) and following the mouse (translate) are separate, so both can run. */
+  translate: calc(var(--acs-px, 0) * var(--acs-depth)) calc(var(--acs-py, 0) * var(--acs-depth));
+  transition: translate 900ms cubic-bezier(.22, 1, .36, 1), opacity 500ms ease, scale 700ms cubic-bezier(.34, 1.56, .64, 1);
+  animation: acs-drift-a 9s ease-in-out infinite;
+}
+
+/* A line around each ball, like a globe, that slowly turns. */
+.acs__ball::after {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  transform: rotate(-28deg) scaleX(0.52);
+  animation: acs-turn 7s ease-in-out infinite;
+}
+
+.acs__ball--a { left: -46px; bottom: -58px; width: 190px; height: 190px; --acs-depth: 10px; }
+.acs__ball--b { left: 30%; top: 50%; width: 128px; height: 128px; --acs-depth: 22px; animation-name: acs-drift-b; animation-duration: 7s; }
+.acs__ball--c { right: -14px; bottom: -16px; width: 62px; height: 62px; --acs-depth: 30px; animation-name: acs-drift-c; animation-duration: 5.5s; }
+
+.acs__ball--b::after { animation-duration: 5.5s; animation-delay: -2s; }
+.acs__ball--c::after { animation-duration: 4.5s; animation-delay: -1s; }
+
+@keyframes acs-drift-a {
+  0%, 100% { transform: translate(0, 0); }
+  33%      { transform: translate(10px, -16px); }
+  66%      { transform: translate(-6px, -6px); }
+}
+
+@keyframes acs-drift-b {
+  0%, 100% { transform: translate(0, 0); }
+  25%      { transform: translate(-12px, -18px); }
+  50%      { transform: translate(-4px, -26px); }
+  75%      { transform: translate(8px, -10px); }
+}
+
+@keyframes acs-drift-c {
+  0%, 100% { transform: translate(0, 0); }
+  50%      { transform: translate(-10px, -14px); }
+}
+
+@keyframes acs-turn {
+  0%, 100% { transform: rotate(-28deg) scaleX(0.62); }
+  50%      { transform: rotate(-28deg) scaleX(0.12); }
+}
+
+/* ——— Opening: the panel sweeps in (signin.js), then the words, the balls and the form follow ——— */
+.acs--intro .acs__panel {
+  opacity: 0;
+  transform: translateX(-18px);
+}
+
+.acs--intro .acs__balls { opacity: 0; }
+.acs--intro .acs__ball { scale: 0.6; }
+
+.acs--intro .acs__form-side {
+  opacity: 0;
+  transform: translateX(18px);
+}
+
+.acs__panel { transition-delay: 0ms; }
+.acs__balls { transition: opacity 500ms ease 120ms; }
+.acs__ball--b { transition-delay: 0ms, 120ms, 120ms; }
+.acs__ball--c { transition-delay: 0ms, 220ms, 220ms; }
+.acs__form-side { transition: opacity 420ms ease 160ms, transform 520ms cubic-bezier(.22, 1, .36, 1) 160ms; }
+
+/* While the screen is going away, no delays. */
+.acs--unlocking .acs__form-side,
+.acs--unlocking .acs__balls { transition-delay: 0ms; }
+
+/* ——— Wrong password ——— */
+.acs--shake .acs__card { animation: acs-shake 300ms cubic-bezier(.36, .07, .19, .97); }
+
+@keyframes acs-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-9px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(3px); }
+}
+
+/* ——— Right password: the form and the panel's content fade, the panel sweeps (signin.js) ——— */
+.acs--unlocking .acs__form-side {
+  opacity: 0;
+  transform: translateX(14px);
+  pointer-events: none;
+}
+
+.acs--unlocking .acs__panel {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.acs--unlocking .acs__balls { opacity: 0; }
+
+/* The tick, once the card has turned blue. */
+.acs__done {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  opacity: 0;
+  transform: scale(0.7);
+  pointer-events: none;
+  transition: opacity 240ms ease, transform 420ms cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.acs__done-ring {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.acs--done .acs__done {
+  opacity: 1;
+  transform: none;
+}
+
+/* The whole screen fading away, onto the page. */
+.acs--closing {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.acs--closing .acs__card {
+  transform: scale(1.03);
+}
+
+/* ——— Phones and narrow windows: the blue panel is a band on top and sweeps downward ——— */
+@media (max-width: 760px) {
+  .acs { padding: 16px; }
+
+  .acs__card {
+    --acs-layout: tall;
+    --acs-band: 172px;
+    width: min(440px, 100%);
+    min-height: 0;
+    border-radius: 24px;
+  }
+
+  .acs__form-side {
+    position: relative;
+    width: auto;
+    padding: calc(var(--acs-band) + 22px) 24px 30px;
+  }
+
+  .acs__form { width: 100%; }
+  .acs__logo { height: 30px; margin-bottom: 20px; }
+  .acs__title { font-size: 24px; }
+  .acs__sub { margin-bottom: 20px; }
+
+  .acs__panel {
+    width: 74%;
+    padding: 30px 0 0 24px;
+  }
+
+  .acs__heading { font-size: 26px; }
+  .acs__tagline { margin-top: 8px; font-size: 11px; }
+
+  .acs__ball--a { display: none; }
+  .acs__ball--b { left: auto; right: 30px; top: 78px; width: 74px; height: 74px; }
+  .acs__ball--c { display: none; }
+
+  .acs--unlocking .acs__form-side { transform: translateY(12px); }
+}
+
+/* ——— People who turned animations off: no sweep, no floating, no sliding ——— */
+@media (prefers-reduced-motion: reduce) {
+  .acs,
+  .acs__card,
+  .acs__form-side,
+  .acs__panel,
+  .acs__balls,
+  .acs__done { transition: none; }
+
+  .acs__ball { animation: none; translate: none; transition: none; }
+  .acs__ball::after { animation: none; }
+  .acs--shake .acs__card { animation: none; }
+  .acs__card { transform: none; }
+}

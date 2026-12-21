@@ -103,40 +103,52 @@
     } catch (e) { /* ignore */ }
   }
 
-  /** The eye button: show the typed password as text, or hide it again. */
-  function setPasswordShown(shown) {
-    var input = AA.$('#lock-password');
-    var toggle = AA.$('#lock-toggle');
-    if (input) input.type = shown ? 'text' : 'password';
-    if (toggle) {
-      toggle.setAttribute('aria-pressed', shown ? 'true' : 'false');
-      toggle.title = shown ? 'Hide password' : 'Show password';
-    }
+  /* ——— The sign-in screen ———
+     Drawn by signin/signin.js, a separate piece that knows nothing about this app. This file
+     gives it the words to show and the password check, and decides what "unlocked" means. */
+  var screen = null;
+
+  /** The name in "Enter the access password to use …": the page's own, or the app's. */
+  function lockName() {
+    var own = document.body.getAttribute('data-lock-name');
+    return own || AA.config.APP_NAME || 'AssetCues AI modules';
+  }
+
+  function getScreen() {
+    if (screen || !window.AssetCuesSignin) return screen;
+    screen = window.AssetCuesSignin.create({
+      appName: lockName(),
+      logoSrc: (AA.config.ASSETS && AA.config.ASSETS.logo) || 'assetcues-logo.png',
+      heading: 'Welcome back',
+      tagline: 'AssetCues AI Modules',
+      title: 'Sign in',
+      buttonLabel: 'Unlock',
+      verify: function (password) {
+        return verify(password).then(function (ok) {
+          // Saved at once: a reload during the animation does not ask again.
+          if (ok) setUnlocked(true);
+          return ok;
+        });
+      },
+      onUnlock: finishUnlock
+    });
+    return screen;
   }
 
   function showOverlay() {
-    var el = AA.$('#lock-overlay');
-    if (!el) return;
-    el.hidden = false;
-    el.setAttribute('aria-hidden', 'false');
     document.body.classList.add('is-locked');
-    setPasswordShown(false); // the lock always opens with the password hidden
-    var input = AA.$('#lock-password');
-    var err = AA.$('#lock-error');
-    if (err) err.textContent = '';
-    if (input) {
-      input.value = '';
-      window.setTimeout(function () { try { input.focus(); } catch (e) { /* ignore */ } }, 40);
+    var ui = getScreen();
+    if (ui) {
+      ui.open();
+      return;
     }
+    // signin/signin.js did not load: ask in a plain browser box, so the page is not stuck.
+    window.setTimeout(askPlainly, 50);
   }
 
   function hideOverlay() {
-    var el = AA.$('#lock-overlay');
-    if (!el) return;
-    el.hidden = true;
-    el.setAttribute('aria-hidden', 'true');
+    if (screen) screen.close();
     document.body.classList.remove('is-locked');
-    setPasswordShown(false); // a shown password is not left readable behind the page
   }
 
   function verify(password) {
@@ -147,71 +159,28 @@
     });
   }
 
+  /** Right password. Called by the sign-in screen as it starts to fade away. */
   function finishUnlock() {
     setUnlocked(true);
-    hideOverlay();
-    AA.toast('Unlocked', { type: 'success', ms: 1800 });
+    document.body.classList.remove('is-locked');
+    if (AA.toast) AA.toast('Unlocked', { type: 'success', ms: 1800 });
     var cb = readyCallback;
     readyCallback = null;
     if (cb) cb();
   }
 
-  function attemptUnlock() {
-    var input = AA.$('#lock-password');
-    var err = AA.$('#lock-error');
-    var btn = AA.$('#lock-submit');
-    var card = AA.$('.lock-card');
-    var pw = input ? input.value : '';
-
-    if (!pw) {
-      if (err) err.textContent = 'Enter the access password.';
-      if (card && AA.fx) AA.fx.shake(card);
-      if (input) input.focus();
-      return;
-    }
-
-    if (btn) {
-      btn.setAttribute('aria-disabled', 'true');
-      var label = AA.$('.btn-label', btn);
-      if (label) label.textContent = 'Checking…';
-    }
-
-    verify(pw).then(function (ok) {
-      if (btn) {
-        btn.setAttribute('aria-disabled', 'false');
-        var lab = AA.$('.btn-label', btn);
-        if (lab) lab.textContent = 'Unlock';
-      }
-      if (!ok) {
-        if (err) err.textContent = 'Incorrect password.';
-        if (card && AA.fx) AA.fx.shake(card);
-        if (input) { input.select(); input.focus(); }
-        return;
-      }
-      finishUnlock();
+  function askPlainly() {
+    var typed = window.prompt('Enter the access password.');
+    if (typed == null) return;
+    verify(typed).then(function (ok) {
+      if (ok) finishUnlock();
+      else window.setTimeout(askPlainly, 50);
     });
   }
 
   function wireOnce() {
     if (wired) return;
     wired = true;
-
-    var form = AA.$('#lock-form');
-    if (form) {
-      form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        attemptUnlock();
-      });
-    }
-
-    var toggle = AA.$('#lock-toggle');
-    if (toggle) {
-      // A mouse click must not take the typing cursor out of the password box.
-      toggle.addEventListener('mousedown', function (e) { e.preventDefault(); });
-      toggle.addEventListener('click', function () {
-        setPasswordShown(toggle.getAttribute('aria-pressed') !== 'true');
-      });
-    }
 
     var lockBtn = AA.$('#btn-lock');
     if (lockBtn) {
@@ -220,7 +189,7 @@
       } else {
         lockBtn.addEventListener('click', function () {
           setUnlocked(false);
-          readyCallback = null; // already booted; unlock only hides overlay
+          readyCallback = null; // already booted; unlock only hides the sign-in screen
           showOverlay();
         });
       }

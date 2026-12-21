@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign-in screen demo</title>
+  <link rel="stylesheet" href="signin.css" />
+  <style>
+    body { margin: 0; font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif; color: #14181F; }
+    main { max-width: 560px; margin: 0 auto; padding: 80px 24px; }
+    button { height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid #D9DEEA; background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <!-- A page to try the sign-in screen on its own. The password here is the word: demo -->
+  <main>
+    <h1>The page behind the sign-in screen</h1>
+    <p>You are signed in. This demo accepts the password <strong>demo</strong>.</p>
+    <button type="button" id="again">Lock again</button>
+  </main>
+
+  <script src="signin.js"></script>
+  <script>
+    var screen1 = AssetCuesSignin.create({
+      appName: 'the demo',
+      logoSrc: '../assetcues-logo.png',
+      heading: 'Welcome back',
+      tagline: 'AssetCues AI Modules',
+      title: 'Sign in',
+      verify: function (password) {
+        // A real page checks the password its own way. The demo only knows one word.
+        return new Promise(function (resolve) {
+          setTimeout(function () { resolve(password === 'demo'); }, 150);
+        });
+      },
+      onUnlock: function () { document.title = 'Signed in'; },
+      onClosed: function () {}
+    });
+    screen1.open();
+    document.getElementById('again').addEventListener('click', function () { screen1.open(); });
+  </script>
+</body>
+</html>
