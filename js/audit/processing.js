@@ -218,7 +218,14 @@
     },
 
     retry: function () {
-      AA.processing.start();
+      // The "Compress photos" switch may have been changed on this screen: wait until the photos are
+      // ready, and check their size again. The upload screen says what is wrong with them.
+      var screen = AA.state.view;
+      AA.compress.ready().then(function () {
+        if (AA.state.view !== screen) return; // the user has left meanwhile
+        if (AA.form.validate().ok) AA.processing.start();
+        else AA.setView('idle');
+      });
     }
   };
 

@@ -27,6 +27,16 @@
        an area takes (`max` in SLOTS below: 2 tagging, 3 audit). */
     MAX_IMAGE_BYTES: 10 * 1024 * 1024,
     MAX_TOTAL_BYTES: 25 * 1024 * 1024,
+    /* Making big photos smaller before the upload (js/audit/compress.js). ON is the default of the
+       "Compress photos" switch in the settings. At 2560 pixels every tag barcode of the test photos
+       could still be scanned; at 2048 two could not, so SMALLER_EDGES is only the last way out. */
+    COMPRESS: {
+      ON: true,
+      MAX_EDGE: 2560,
+      MAX_TOTAL_BYTES: 1.5 * 1024 * 1024,
+      QUALITIES: [0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5, 0.45, 0.4, 0.35, 0.3],
+      SMALLER_EDGES: [2048, 1600, 1280]
+    },
     ACCEPT_MIME: ['image/jpeg', 'image/png', 'image/webp'],
     ACCEPT_EXT: ['.jpg', '.jpeg', '.png', '.webp'],
     MAX_ID_DIGITS: 12,
@@ -102,6 +112,8 @@
     STORAGE: {
       /* This module's own saved service address. */
       apiBase: mod.storageKey,
+      /* The "Compress photos" switch: '1' or '0' once it was used, else COMPRESS.ON counts. */
+      compress: 'audit.compress',
       /* The same key as the hub and the other modules: unlocking any page unlocks them all. */
       unlocked: shared.STORAGE.unlocked,
       /* The hub's Demo switch (DEMO_KEY in js/hub.js): one switch for the hub and this page. */
@@ -115,8 +127,11 @@
 
   AA.state = {
     view: 'idle',
-    /* Each photo: { id, file, url }. The order is the upload order: photo 1 is the first item. */
+    /* Each photo: { id, file, url }, plus what js/audit/compress.js adds. The order is the upload
+       order: photo 1 is the first item. */
     photos: { tagging: [], audit: [] },
+    /* Are big photos made smaller before the upload? Set from the saved switch at the start. */
+    compress: AA.config.COMPRESS.ON,
     /* The optional fields under "Advanced". Each is sent only when it is filled in. */
     inputs: { tagNumber: '', assetName: '', assetDescription: '', customerId: '' },
     request: { startedAt: 0, uploadPct: 0 },

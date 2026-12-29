@@ -236,19 +236,23 @@
       changed();
     },
 
-    /** The files of an area, in upload order. */
+    /** The files that are sent for an area, in upload order. */
     files: function (slot) {
-      return list(slot).map(function (p) { return p.file; });
+      return list(slot).map(AA.compress.fileOf);
     },
 
     count: function (slot) {
       return list(slot).length;
     },
 
+    /** The size of all photos: as they are sent, and as they were picked. */
     totalBytes: function () {
-      var total = 0;
+      var total = { sent: 0, picked: 0 };
       SLOTS.forEach(function (slot) {
-        list(slot).forEach(function (p) { total += p.file.size; });
+        list(slot).forEach(function (p) {
+          total.sent += AA.compress.fileOf(p).size;
+          total.picked += p.file.size;
+        });
       });
       return total;
     },

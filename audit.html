@@ -76,6 +76,16 @@
               <div class="small" id="settings-demo-desc">Sample results. No calls to the service.</div>
             </div>
           </div>
+          <div class="demo-row">
+            <label class="switch" for="settings-compress">
+              <input type="checkbox" id="settings-compress" role="switch" aria-labelledby="settings-compress-title" aria-describedby="settings-compress-desc" />
+              <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+            </label>
+            <div>
+              <div class="demo-row__title" id="settings-compress-title">Compress photos</div>
+              <div class="small" id="settings-compress-desc">Big photos are made smaller, for a faster audit.</div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -306,6 +316,7 @@
   <script defer src="signin/signin.js"></script>
   <script defer src="js/lock.js"></script>
   <script defer src="js/audit/shell.js"></script>
+  <script defer src="js/audit/compress.js"></script>
   <script defer src="js/audit/upload.js"></script>
   <script defer src="js/audit/form.js"></script>
   <script defer src="js/audit/processing.js"></script>

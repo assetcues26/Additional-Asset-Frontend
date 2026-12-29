@@ -105,6 +105,8 @@ Compares the photos taken when an asset was tagged with the photos taken now, at
 
 Multipart: `TaggingImages`, `AuditImages` (one part per photo), plus `TagNumber`, `AssetName`, `AssetDescription`, `CustomerId` only when filled. UI accepts JPEG / PNG / WebP, ≤ **10 MB** a photo and ≤ **25 MB** for all photos. Timeout: **150 s** (the service stops an audit after 120 s).
 
+**Compress photos** (`js/audit/compress.js`, on by default): big photos are made smaller in the browser before the upload. A photo whose longer side is over **2560 px** is shrunk to 2560 px; when all photos together are still over **1.5 MB**, the biggest ones are compressed until they fit. Other photos are sent as they are. The ⚙ settings have a switch that turns this off, and then the original photos are sent. The default and the limits are in `COMPRESS` in `js/audit/config.js`.
+
 **Default API base:** `https://audit-ai-zn3b.onrender.com` (set in `MODULES.audit` in `js/config.js`)  
 Override via ⚙ on the Audit page (`audit.apiBase`) or `audit.html?api=https://host`.
 
@@ -257,7 +259,7 @@ js/
   audit/                   # Audit AI page only
     config.js              # Audit settings; reads MODULES.audit and the lock from ../config.js
     mocks.js  errors.js  normalize.js  api.js
-    shell.js  upload.js  form.js
+    shell.js  compress.js  upload.js  form.js
     processing.js  result.js  views.js  main.js
 
 signin/                    # The sign-in (lock) screen: a self-contained piece, used by all four pages
@@ -295,6 +297,7 @@ External network: **Google Fonts** (Plus Jakarta Sans + JetBrains Mono). UI rema
 | `aa.apiBase` | localStorage | Additional Asset API base |
 | `vc.apiBase` | localStorage | Validation & Catalogue API base |
 | `audit.apiBase` | localStorage | Audit AI API base |
+| `audit.compress` | localStorage | Audit AI "Compress photos" switch (`1` on, `0` off; not set = the default) |
 | `aa.customerId` | localStorage | Last Customer ID (shared) |
 | `aa.introSeen` | localStorage | Intro / first-run flag |
 | `aa.unlocked` | sessionStorage | Soft lock unlocked for this tab |

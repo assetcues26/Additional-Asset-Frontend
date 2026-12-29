@@ -95,6 +95,8 @@
       status.textContent = '';
     }
     applyDemoUI();
+    var compress = AA.$('#settings-compress');
+    if (compress) compress.checked = AA.state.compress;
     var input = AA.$('#settings-api');
     if (input) {
       input.value = AA.state.apiBase;
@@ -221,6 +223,15 @@
       }
       if (demo) {
         demo.addEventListener('change', function () { setDemo(demo.checked); });
+      }
+      var compress = AA.$('#settings-compress');
+      if (compress) {
+        compress.addEventListener('change', function () {
+          AA.compress.setOn(compress.checked);
+          AA.toast(compress.checked ? 'Big photos are made smaller before the upload.' : 'The original photos are sent.', {
+            type: 'success'
+          });
+        });
       }
 
       document.addEventListener('keydown', function (e) {

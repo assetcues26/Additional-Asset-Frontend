@@ -347,6 +347,8 @@
   gap: var(--s-3);
 }
 
+.demo-row + .demo-row { margin-top: var(--s-4); }
+
 .demo-row__title {
   font-size: 14px;
   font-weight: 700;

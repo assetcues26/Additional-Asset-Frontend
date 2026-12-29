@@ -19,13 +19,17 @@
     var taggingOk = AA.upload.count('tagging') >= 1;
     var auditOk = AA.upload.count('audit') >= 1;
     var total = AA.upload.totalBytes();
-    var sizeOk = total <= AA.config.MAX_TOTAL_BYTES;
+    // While the photos are being made smaller, their final size is not known yet.
+    var preparing = AA.compress.isBusy();
+    var sizeOk = preparing || total.sent <= AA.config.MAX_TOTAL_BYTES;
     return {
       ok: taggingOk && auditOk && sizeOk,
       taggingOk: taggingOk,
       auditOk: auditOk,
       sizeOk: sizeOk,
-      total: total
+      preparing: preparing,
+      total: total.sent,
+      picked: total.picked
     };
   }
 
@@ -51,9 +55,13 @@
     var line = AA.$('#size-line');
     if (line) {
       line.classList.toggle('is-over', !v.sizeOk);
-      if (v.sizeOk) {
+      if (v.preparing) {
         line.removeAttribute('role');
-        line.textContent = 'Photos: ' + megabytes(v.total) + ' of ' + limit;
+        line.textContent = 'Making the photos smaller…';
+      } else if (v.sizeOk) {
+        line.removeAttribute('role');
+        line.textContent = 'Photos: ' + megabytes(v.total) + ' of ' + limit +
+          (v.total < v.picked ? ' (made smaller from ' + megabytes(v.picked) + ')' : '');
       } else {
         line.setAttribute('role', 'alert');
         line.textContent = 'The photos together are ' + megabytes(v.total) + '. The limit is ' + limit +
@@ -98,14 +106,17 @@
     });
 
     window.setTimeout(function () {
-      AA.$$('[data-action="analyze"]').forEach(function (b) {
-        var label = AA.$('.btn-label', b);
-        if (label) label.textContent = AA.config.SUBMIT_LABEL;
+      // Usually ready at once; a click right after adding big photos waits for them here.
+      AA.compress.ready().then(function () {
+        AA.$$('[data-action="analyze"]').forEach(function (b) {
+          var label = AA.$('.btn-label', b);
+          if (label) label.textContent = AA.config.SUBMIT_LABEL;
+        });
+        // Start first, then clear the flag, so nothing can slip in between.
+        if (AA.processing && validate().ok) AA.processing.start();
+        submitting = false;
+        updateSubmitState();
       });
-      // Start first, then clear the flag, so nothing can slip in between.
-      if (AA.processing && validate().ok) AA.processing.start();
-      submitting = false;
-      updateSubmitState();
     }, 180);
   }
 
@@ -134,6 +145,7 @@
       });
 
       document.addEventListener('aa:files-changed', updateSubmitState);
+      document.addEventListener('aa:photos-ready', updateSubmitState);
       updateSubmitState();
 
       AA.$$('[data-action="analyze"]').forEach(function (btn) {

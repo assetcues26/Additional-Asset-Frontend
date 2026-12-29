@@ -30,6 +30,7 @@
   }
 
   function startApp() {
+    AA.compress.init(); // before the form: it has to hear about new photos first
     AA.shell.init();
     AA.upload.init();
     AA.form.init();
