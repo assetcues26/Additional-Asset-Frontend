@@ -4,14 +4,14 @@
 .acx {
   /* Above everything on the page: the sign-in screen and the toasts too. */
   --acx-z: 1000;
-  --acx-dark: #211f5c;    /* the film's background at its start */
-  --acx-light: #e3ebfd;   /* the film's background at its end */
+  --acx-start: #E6EEFB;   /* shown before the film's first picture */
+  --acx-light: #e3ebfd;   /* the film's own background: shown around the film in squarish windows */
 
   position: fixed;
   inset: 0;
   z-index: var(--acx-z);
   overflow: hidden;
-  background: var(--acx-dark);
+  background: var(--acx-start);
   clip-path: inset(0 0 0 0);
   opacity: 0;
   transition: opacity 200ms ease;

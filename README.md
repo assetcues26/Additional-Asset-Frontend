@@ -207,7 +207,7 @@ The password box has an eye button: it shows or hides what was typed. The box go
 
 ### Opener film (after every unlock)
 
-After the right password, the blue sweep and the tick play as before, then a 9-second AssetCues film covers the page, and then the page shows. The film is in `opener/` (`opener.css`, `opener.js` and the two video files); `js/lock.js` plays it.
+After the right password, the blue sweep and the tick play as before, then a 10-second AssetCues film covers the page, and then the page shows. The film is in `opener/` (`opener.css`, `opener.js` and the two video files); `js/lock.js` plays it.
 
 - **When it plays:** every time the password is typed and accepted, on any of the four pages. That is the first unlock in a browser tab, and again after each press of the header lock icon.
 - **When it does not play:** moving between the hub and the modules, or reloading a page. No password is asked there.
@@ -220,7 +220,7 @@ After the right password, the blue sweep and the tick play as before, then a 9-s
 - **Animations turned off** (`prefers-reduced-motion`): the film is not played.
 - **"Unlocked"** is shown once the film is gone.
 
-To change the film, replace the two files in `opener/` and keep their names, or change the names in `OPENER` at the top of the film part of `js/lock.js`. To take the film out, remove the `opener/opener.js` script line from the four pages: the unlock then goes straight to the page.
+To change the film, replace the two files in `opener/` and keep their names, or change the names in `OPENER` at the top of the film part of `js/lock.js`. A film with other colours or another length also needs its values set: the two background colours at the top of `opener/opener.css`, and `LIGHT_FROM_SEC` and `RESTART_UNTIL_SEC` at the top of `opener/opener.js`. To take the film out, remove the `opener/opener.js` script line from the four pages: the unlock then goes straight to the page.
 
 ---
 
@@ -286,15 +286,15 @@ signin/                    # The sign-in (lock) screen: a self-contained piece, 
 
 opener/                    # The film played after every unlock, used by all four pages
   opener.css  opener.js    # The film's screen, its Skip and sound buttons
-  assetcues-opener-laptop.mp4   # The film for wide screens (4.8 MB)
-  assetcues-opener-mobile.mp4   # The film for tall screens (2.6 MB)
+  assetcues-opener-laptop.mp4   # The film for wide screens (4.5 MB)
+  assetcues-opener-mobile.mp4   # The film for tall screens (2.8 MB)
 ```
 
 | Asset | Role |
 |-------|------|
 | `assetcues-logo.png` | Header + favicon; brand blue ≈ `#374EA1` |
 | `assetcues-animation.webm` | Idle showcase ambient hero. Processing uses a CSS scan over the user’s photo. Respects `prefers-reduced-motion`. |
-| `opener/assetcues-opener-*.mp4` | The film after every unlock (9 seconds, with sound). See "Opener film" under "Access lock". |
+| `opener/assetcues-opener-*.mp4` | The film after every unlock (10 seconds, with sound, on a light background). See "Opener film" under "Access lock". |
 
 ---
 

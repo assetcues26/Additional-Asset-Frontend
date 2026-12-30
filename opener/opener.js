@@ -22,8 +22,8 @@
   var SOUND_FADE_MS = 400;   // the sound fading out as the film closes
 
   /* Places in the film, in seconds. */
-  var LIGHT_FROM_SEC = 5;    // from here on the film's background is light
-  var RESTART_UNTIL_SEC = 7; // turning the sound on starts the film again, unless it is already this far
+  var LIGHT_FROM_SEC = 0;    // from here on the film's background is light: this film is light from its start
+  var RESTART_UNTIL_SEC = 8; // turning the sound on starts the film again, unless it is already this far
 
   function make(tag, cls, text) {
     var node = document.createElement(tag);
@@ -259,7 +259,7 @@
     });
     video.addEventListener('timeupdate', function () {
       if (!active) return;
-      box.classList.toggle('acx--lite', video.currentTime > LIGHT_FROM_SEC);
+      box.classList.toggle('acx--lite', video.currentTime >= LIGHT_FROM_SEC);
     });
     video.addEventListener('waiting', function () {
       if (active && !closing) armStartTimer();
