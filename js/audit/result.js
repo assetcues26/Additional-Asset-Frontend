@@ -91,8 +91,10 @@
   function valueSide(label, side) {
     var col = AA.el('div', { className: 'check__side' });
     col.appendChild(AA.el('div', { className: 'micro', text: label }));
+    // Words in place of a tag number, like "Not clearly visible", have no digit: they get the normal font.
+    var kind = !side.text ? ' check__value--empty' : /\d/.test(side.text) ? '' : ' check__value--words';
     col.appendChild(AA.el('div', {
-      className: 'check__value' + (side.text ? '' : ' check__value--empty'),
+      className: 'check__value' + kind,
       text: side.text || '—'
     }));
     if (side.text && side.note) {

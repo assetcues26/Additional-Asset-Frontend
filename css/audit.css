@@ -696,6 +696,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.check[data-key="tagnumber"] .check__value--words {
+  font-family: var(--font-ui);
+}
+
 .check__value--empty,
 .check[data-key="tagnumber"] .check__value--empty {
   font-family: var(--font-ui);
