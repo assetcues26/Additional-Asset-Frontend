@@ -211,8 +211,9 @@ After the right password, the blue sweep and the tick play as before, then a 9-s
 
 - **When it plays:** every time the password is typed and accepted, on any of the four pages. That is the first unlock in a browser tab, and again after each press of the header lock icon.
 - **When it does not play:** moving between the hub and the modules, or reloading a page. No password is asked there.
-- **Sound:** it starts with sound. A browser that refuses sound (Safari may) gets a silent start, and the film's sound button then reads **Sound on**. That button turns the sound off and on.
-- **Skip intro** (or the `Esc` key) closes the film at once.
+- **Two small icon buttons** sit in the bottom right corner, without text: a loudspeaker and a skip arrow. Resting the mouse on one shows its name.
+- **Sound:** it starts with sound. The loudspeaker button turns the sound off and on: it shows waves while the sound is on and a cross while it is off. A browser that refuses sound (Safari may) gets a silent start, with the cross showing.
+- **Skip:** the skip arrow (or the `Esc` key) closes the film at once.
 - **Tab key:** while the film is up, Tab moves only between the film's two buttons, never to the page behind it.
 - **Screen shape:** tall screens (phones held upright) get `assetcues-opener-mobile.mp4`, all others `assetcues-opener-laptop.mp4`.
 - **Loading:** the film loads while the lock screen is up. If it has not started 4 seconds after the unlock, or its file cannot be loaded, the page opens without it.

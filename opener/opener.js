@@ -1,5 +1,5 @@
-/* AssetCues opener: a short film shown over the whole page, with a "Skip intro" button and a
-   sound button. Made from the opener of the AssetCues website.
+/* AssetCues opener: a short film shown over the whole page, with two small icon buttons: one
+   for the sound, one to skip the film. Made from the opener of the AssetCues website.
 
    It knows nothing about the page behind it. The page says when to play the film and is told
    when the film is gone. Here it is played by js/lock.js, after every unlock.
@@ -23,7 +23,7 @@
 
   /* Places in the film, in seconds. */
   var LIGHT_FROM_SEC = 5;    // from here on the film's background is light
-  var RESTART_UNTIL_SEC = 7; // "Sound on" starts the film again, unless it is already this far
+  var RESTART_UNTIL_SEC = 7; // turning the sound on starts the film again, unless it is already this far
 
   function make(tag, cls, text) {
     var node = document.createElement(tag);
@@ -74,6 +74,10 @@
 
     var ui = make('div', 'acx__ui');
 
+    /* The two buttons are icons only. Each has a name for screen readers, which is also the
+       small label a mouse shows when it rests on the button. */
+
+    // The loudspeaker: waves while the sound is on, a cross while it is off.
     var sound = make('button', 'acx__btn acx__sound');
     sound.type = 'button';
     var icon = makeSvg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
@@ -81,12 +85,17 @@
     icon.appendChild(makeSvg('path', { 'class': 'acx__waves', d: 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11' }));
     icon.appendChild(makeSvg('path', { 'class': 'acx__cross', d: 'M16 9.5l5 5M21 9.5l-5 5' }));
     sound.appendChild(icon);
-    var soundLabel = make('span', null, 'Sound off');
-    sound.appendChild(soundLabel);
     ui.appendChild(sound);
 
-    var skip = make('button', 'acx__btn acx__skip', 'Skip intro');
+    // The skip arrow: a triangle running into a bar.
+    var skip = make('button', 'acx__btn acx__skip');
     skip.type = 'button';
+    skip.setAttribute('aria-label', 'Skip intro');
+    skip.title = 'Skip intro';
+    var skipIcon = makeSvg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+    skipIcon.appendChild(makeSvg('path', { d: 'M6 5.5l10 6.5-10 6.5z' }));
+    skipIcon.appendChild(makeSvg('path', { d: 'M19 5.5v13' }));
+    skip.appendChild(skipIcon);
     ui.appendChild(skip);
 
     box.appendChild(ui);
@@ -120,11 +129,14 @@
       video.src = src;
     }
 
-    /** The button names what a press does: "Sound off" while the sound is on. */
+    /** The loudspeaker shows how the sound is now; the button's name says what a press does. */
     function showSound() {
       box.classList.toggle('acx--muted', video.muted);
-      soundLabel.textContent = video.muted ? 'Sound on' : 'Sound off';
+      var name = video.muted ? 'Turn sound on' : 'Turn sound off';
+      sound.setAttribute('aria-label', name);
+      sound.title = name;
     }
+    showSound();
 
     /** The page is never held up: a film that does not get going is closed. */
     function armStartTimer() {
@@ -195,7 +207,7 @@
       try { stops[next].focus(); } catch (err) { /* ignore */ }
     }
 
-    /** Starts the film with sound. A browser that refuses sound gets a silent start and "Sound on". */
+    /** Starts the film with sound. A browser that refuses sound gets a silent start: the loudspeaker shows a cross. */
     function start() {
       var attempt;
       try {
