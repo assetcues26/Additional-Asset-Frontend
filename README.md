@@ -205,6 +205,22 @@ The lock screen is the sign-in screen in `signin/` (`signin.css`, `signin.js`; s
 
 The password box has an eye button: it shows or hides what was typed. The box goes back to hidden each time the lock screen opens or closes.
 
+### Opener film (after every unlock)
+
+After the right password, the blue sweep and the tick play as before, then a 9-second AssetCues film covers the page, and then the page shows. The film is in `opener/` (`opener.css`, `opener.js` and the two video files); `js/lock.js` plays it.
+
+- **When it plays:** every time the password is typed and accepted, on any of the four pages. That is the first unlock in a browser tab, and again after each press of the header lock icon.
+- **When it does not play:** moving between the hub and the modules, or reloading a page. No password is asked there.
+- **Sound:** it starts with sound. A browser that refuses sound (Safari may) gets a silent start, and the film's sound button then reads **Sound on**. That button turns the sound off and on.
+- **Skip intro** (or the `Esc` key) closes the film at once.
+- **Tab key:** while the film is up, Tab moves only between the film's two buttons, never to the page behind it.
+- **Screen shape:** tall screens (phones held upright) get `assetcues-opener-mobile.mp4`, all others `assetcues-opener-laptop.mp4`.
+- **Loading:** the film loads while the lock screen is up. If it has not started 4 seconds after the unlock, or its file cannot be loaded, the page opens without it.
+- **Animations turned off** (`prefers-reduced-motion`): the film is not played.
+- **"Unlocked"** is shown once the film is gone.
+
+To change the film, replace the two files in `opener/` and keep their names, or change the names in `OPENER` at the top of the film part of `js/lock.js`. To take the film out, remove the `opener/opener.js` script line from the four pages: the unlock then goes straight to the page.
+
 ---
 
 ## Backends
@@ -266,12 +282,18 @@ signin/                    # The sign-in (lock) screen: a self-contained piece, 
   signin.css  signin.js    # The screen and its unlock animation; holds no password
   demo.html                # Try it on its own
   README.md                # How to use it in another project
+
+opener/                    # The film played after every unlock, used by all four pages
+  opener.css  opener.js    # The film's screen, its Skip and sound buttons
+  assetcues-opener-laptop.mp4   # The film for wide screens (4.8 MB)
+  assetcues-opener-mobile.mp4   # The film for tall screens (2.6 MB)
 ```
 
 | Asset | Role |
 |-------|------|
 | `assetcues-logo.png` | Header + favicon; brand blue ≈ `#374EA1` |
 | `assetcues-animation.webm` | Idle showcase ambient hero. Processing uses a CSS scan over the user’s photo. Respects `prefers-reduced-motion`. |
+| `opener/assetcues-opener-*.mp4` | The film after every unlock (9 seconds, with sound). See "Opener film" under "Access lock". |
 
 ---
 

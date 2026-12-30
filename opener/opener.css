@@ -1,0 +1,103 @@
+/* AssetCues opener: the styles of opener.js. Every class starts with "acx", so nothing here
+   touches the page behind it. */
+
+.acx {
+  /* Above everything on the page: the sign-in screen and the toasts too. */
+  --acx-z: 1000;
+  --acx-dark: #211f5c;    /* the film's background at its start */
+  --acx-light: #e3ebfd;   /* the film's background at its end */
+
+  position: fixed;
+  inset: 0;
+  z-index: var(--acx-z);
+  overflow: hidden;
+  background: var(--acx-dark);
+  clip-path: inset(0 0 0 0);
+  opacity: 0;
+  transition: opacity 200ms ease;
+  outline: none;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.acx[hidden] { display: none !important; }
+
+/* Shown: fades in over the page (or over the sign-in screen as that fades away). */
+.acx--on { opacity: 1; }
+
+.acx--lite { background: var(--acx-light); }
+
+/* Closing: wiped away upwards, onto the page. The time is WIPE_MS in opener.js. */
+.acx--bye {
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 750ms cubic-bezier(.76, 0, .18, 1);
+}
+
+/* While the film is up, the page behind it does not scroll (set on <html> by opener.js). */
+html.acx-lock,
+html.acx-lock body { overflow: hidden !important; }
+
+/* ——— The film ——— */
+.acx__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 150ms;
+}
+
+/* The picture shows once it really plays, never as a frozen first frame. */
+.acx--play .acx__video { opacity: 1; }
+
+/* Squarish windows: the whole film is shown, with the background colour around it. */
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
+  .acx__video { object-fit: contain; }
+}
+
+/* ——— The two buttons ——— */
+.acx__ui {
+  position: absolute;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: max(24px, env(safe-area-inset-bottom));
+  display: flex;
+  gap: 10px;
+}
+
+.acx__btn {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  min-height: 48px;
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1;
+  color: #fff;
+  background: #17103f;
+  border-radius: 6px;
+  transition: background .2s, transform .2s;
+}
+
+.acx__btn:hover { background: #2c2169; }
+.acx__btn:active { transform: scale(.97); }
+.acx__btn:focus-visible { outline: 3px solid #ff5a24; outline-offset: 3px; }
+
+.acx__btn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The loudspeaker: waves while the sound is on, a cross while it is off. */
+.acx__cross { display: none; }
+.acx--muted .acx__cross { display: block; }
+.acx--muted .acx__waves { display: none; }

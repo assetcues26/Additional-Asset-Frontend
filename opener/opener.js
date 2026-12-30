@@ -1,0 +1,330 @@
+/* AssetCues opener: a short film shown over the whole page, with a "Skip intro" button and a
+   sound button. Made from the opener of the AssetCues website.
+
+   It knows nothing about the page behind it. The page says when to play the film and is told
+   when the film is gone. Here it is played by js/lock.js, after every unlock.
+
+   var film = AssetCuesOpener.create({ laptopSrc: '…mp4', mobileSrc: '…mp4' });
+   film.preload();           // start loading the film early (optional)
+   film.prime();             // inside a click or key press: lets the film start with sound later
+   film.play(function () {   // play it; the function is called when the film is gone
+     …
+   });
+*/
+(function (root) {
+  'use strict';
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  /* Timings, in milliseconds. */
+  var START_WAIT_MS = 4000;  // a film that has not started, or has stopped to load, is given up after this
+  var WIPE_END_MS = 850;     // the film is taken away this long after the wipe began (the wipe is 750 in opener.css)
+  var SOUND_FADE_MS = 400;   // the sound fading out as the film closes
+
+  /* Places in the film, in seconds. */
+  var LIGHT_FROM_SEC = 5;    // from here on the film's background is light
+  var RESTART_UNTIL_SEC = 7; // "Sound on" starts the film again, unless it is already this far
+
+  function make(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function makeSvg(tag, attrs) {
+    var node = document.createElementNS(SVG_NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+    return node;
+  }
+
+  function reducedMotion() {
+    return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  /** A play() that was refused or interrupted must not show up as an error in the console. */
+  function quiet(promise, onRefused) {
+    if (promise && typeof promise.then === 'function') {
+      promise.then(null, onRefused || function () { /* ignore */ });
+    }
+  }
+
+  /**
+   * @param {{laptopSrc: string, mobileSrc?: string, label?: string}} opts
+   *   laptopSrc: the film for wide screens. mobileSrc: the film for tall screens (laptopSrc when
+   *   left out). label: what a screen reader calls the film.
+   */
+  function create(opts) {
+    opts = opts || {};
+
+    /* ——— Elements ——— */
+    var box = make('div', 'acx');
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', opts.label || 'AssetCues introduction');
+    box.tabIndex = -1;
+    box.hidden = true;
+
+    var video = make('video', 'acx__video');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('disablepictureinpicture', '');
+    video.setAttribute('aria-hidden', 'true');
+    video.playsInline = true;
+    video.preload = 'auto';
+    box.appendChild(video);
+
+    var ui = make('div', 'acx__ui');
+
+    var sound = make('button', 'acx__btn acx__sound');
+    sound.type = 'button';
+    var icon = makeSvg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+    icon.appendChild(makeSvg('path', { d: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z' }));
+    icon.appendChild(makeSvg('path', { 'class': 'acx__waves', d: 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11' }));
+    icon.appendChild(makeSvg('path', { 'class': 'acx__cross', d: 'M16 9.5l5 5M21 9.5l-5 5' }));
+    sound.appendChild(icon);
+    var soundLabel = make('span', null, 'Sound off');
+    sound.appendChild(soundLabel);
+    ui.appendChild(sound);
+
+    var skip = make('button', 'acx__btn acx__skip', 'Skip intro');
+    skip.type = 'button';
+    ui.appendChild(skip);
+
+    box.appendChild(ui);
+
+    /* ——— State ——— */
+    var attached = false;
+    var current = '';      // the film file the video element holds now
+    var active = false;    // the film is up (playing or closing)
+    var closing = false;
+    var onGone = null;
+    var startTimer = 0;
+    var endTimer = 0;
+    var fadeFrame = 0;
+
+    function attach() {
+      if (attached) return;
+      attached = true;
+      document.body.appendChild(box);
+    }
+
+    /** The film that fits the screen now: tall screens get the mobile one. */
+    function wantedSrc() {
+      var tall = root.innerHeight > root.innerWidth;
+      return (tall && opts.mobileSrc) || opts.laptopSrc || '';
+    }
+
+    function setSource() {
+      var src = wantedSrc();
+      if (!src || src === current) return;
+      current = src;
+      video.src = src;
+    }
+
+    /** The button names what a press does: "Sound off" while the sound is on. */
+    function showSound() {
+      box.classList.toggle('acx--muted', video.muted);
+      soundLabel.textContent = video.muted ? 'Sound on' : 'Sound off';
+    }
+
+    /** The page is never held up: a film that does not get going is closed. */
+    function armStartTimer() {
+      root.clearTimeout(startTimer);
+      startTimer = root.setTimeout(function () { close(); }, START_WAIT_MS);
+    }
+
+    function fadeSound() {
+      if (video.muted) return;
+      var from = video.volume;
+      var t0 = root.performance.now();
+      (function step() {
+        fadeFrame = 0;
+        if (!closing) return;
+        var k = Math.min(1, (root.performance.now() - t0) / SOUND_FADE_MS);
+        try { video.volume = from * (1 - k); } catch (e) { /* ignore */ }
+        if (k < 1) fadeFrame = root.requestAnimationFrame(step);
+      })();
+    }
+
+    /** The film is gone: tidy up, ready to be played again, and tell the page. */
+    function end() {
+      root.clearTimeout(startTimer);
+      root.clearTimeout(endTimer);
+      if (fadeFrame) { root.cancelAnimationFrame(fadeFrame); fadeFrame = 0; }
+      try { video.pause(); } catch (e) { /* ignore */ }
+      if (box.contains(document.activeElement)) {
+        try { document.activeElement.blur(); } catch (e2) { /* ignore */ }
+      }
+      box.hidden = true;
+      box.classList.remove('acx--on', 'acx--play', 'acx--lite', 'acx--bye');
+      active = false;
+      closing = false;
+      var done = onGone;
+      onGone = null;
+      if (typeof done === 'function') {
+        try { done(); } catch (e3) { if (root.console) root.console.error(e3); }
+      }
+    }
+
+    /**
+     * Closes the film: wiped away upwards, the sound fading out.
+     * @param {boolean} [now] true takes it away at once (the film could not be shown at all)
+     */
+    function close(now) {
+      if (!active || closing) return;
+      closing = true;
+      root.clearTimeout(startTimer);
+      document.removeEventListener('keydown', onKey, true);
+      // The page gets its scroll bar back before it shows, so it does not jump at the end.
+      document.documentElement.classList.remove('acx-lock');
+      if (now) { end(); return; }
+      fadeSound();
+      box.classList.add('acx--bye');
+      endTimer = root.setTimeout(end, WIPE_END_MS);
+    }
+
+    function onKey(e) {
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key !== 'Tab') return;
+      // The Tab key stays on the film's two buttons: it must not reach the page behind the film.
+      var stops = [sound, skip];
+      var at = stops.indexOf(document.activeElement);
+      e.preventDefault();
+      var next;
+      if (at === -1) next = e.shiftKey ? stops.length - 1 : 0;
+      else next = (at + (e.shiftKey ? -1 : 1) + stops.length) % stops.length;
+      try { stops[next].focus(); } catch (err) { /* ignore */ }
+    }
+
+    /** Starts the film with sound. A browser that refuses sound gets a silent start and "Sound on". */
+    function start() {
+      var attempt;
+      try {
+        attempt = video.play();
+      } catch (e) {
+        close(true);
+        return;
+      }
+      quiet(attempt, function (err) {
+        if (!active || closing) return;
+        if (!err || err.name !== 'NotAllowedError' || video.muted) return;
+        video.muted = true;
+        showSound();
+        var silent;
+        try { silent = video.play(); } catch (e2) { close(true); return; }
+        quiet(silent, function () { if (active && !closing) close(true); });
+      });
+    }
+
+    /* ——— Wiring ——— */
+    sound.addEventListener('click', function () {
+      if (!active || closing) return;
+      if (video.muted) {
+        video.muted = false;
+        video.volume = 1;
+        // Heard from its start, unless the film is nearly over.
+        try { if (video.currentTime < RESTART_UNTIL_SEC) video.currentTime = 0; } catch (e) { /* ignore */ }
+        box.classList.remove('acx--lite');
+        var withSound;
+        try { withSound = video.play(); } catch (e2) { withSound = null; }
+        quiet(withSound, function () {
+          if (!active || closing) return;
+          video.muted = true;
+          showSound();
+          try { quiet(video.play()); } catch (e3) { /* ignore */ }
+        });
+      } else {
+        video.muted = true;
+      }
+      showSound();
+    });
+
+    skip.addEventListener('click', function () { close(); });
+
+    video.addEventListener('playing', function () {
+      if (!active || closing || video.paused) return;
+      root.clearTimeout(startTimer);
+      box.classList.add('acx--play');
+    });
+    video.addEventListener('timeupdate', function () {
+      if (!active) return;
+      box.classList.toggle('acx--lite', video.currentTime > LIGHT_FROM_SEC);
+    });
+    video.addEventListener('waiting', function () {
+      if (active && !closing) armStartTimer();
+    });
+    video.addEventListener('ended', function () {
+      if (active) close();
+    });
+    video.addEventListener('error', function () {
+      current = ''; // the next play tries the file again
+      if (active) close(true);
+    });
+
+    return {
+      /** Starts loading the film, so it is ready when it is played. */
+      preload: function () {
+        if (active || reducedMotion()) return;
+        attach();
+        setSource();
+      },
+
+      /**
+       * Call this inside a click or a key press that leads to play() a moment later. Some
+       * browsers (Safari) let a film start with sound only when the video was first started
+       * by the user's own action; this is that first start, silent and unseen.
+       */
+      prime: function () {
+        if (active || reducedMotion()) return;
+        attach();
+        setSource();
+        if (!current) return;
+        try {
+          video.muted = true;
+          quiet(video.play());
+          video.pause();
+        } catch (e) { /* ignore */ }
+      },
+
+      /**
+       * Plays the film from its start, with sound. Does nothing while it is already playing.
+       * @param {Function} [onDone] called when the film is gone: it ended, was skipped, or could
+       *   not be shown (also when animations are turned off on the device: then it is not played)
+       */
+      play: function (onDone) {
+        if (active) return;
+        if (!wantedSrc() || reducedMotion()) {
+          if (typeof onDone === 'function') onDone();
+          return;
+        }
+        attach();
+        setSource();
+        active = true;
+        closing = false;
+        onGone = onDone;
+
+        box.classList.remove('acx--on', 'acx--play', 'acx--lite', 'acx--bye');
+        box.hidden = false;
+        document.documentElement.classList.add('acx-lock');
+        // Heard before the page's own key handlers, wherever the page has put the typing cursor.
+        document.addEventListener('keydown', onKey, true);
+        void box.offsetWidth; // so the fade-in is animated
+        box.classList.add('acx--on');
+        try { box.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+
+        armStartTimer();
+        try { if (video.currentTime) video.currentTime = 0; } catch (e2) { /* ignore */ }
+        video.muted = false;
+        video.volume = 1;
+        showSound();
+        start();
+      },
+
+      isPlaying: function () { return active; },
+
+      /** The film's outer element, for a page that wants to style or inspect it. */
+      element: box
+    };
+  }
+
+  root.AssetCuesOpener = { create: create };
+})(window);

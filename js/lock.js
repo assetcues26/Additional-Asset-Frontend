@@ -114,6 +114,22 @@
     return own || AA.config.APP_NAME || 'AssetCues AI modules';
   }
 
+  /* ——— The opener film ———
+     Played by opener/opener.js after every unlock: the sign-in screen's blue sweep and tick come
+     first, then the film, then the page. It is not played where no password is asked (moving
+     between the pages, a reload). Tall screens get the mobile film. */
+  var OPENER = {
+    laptopSrc: 'opener/assetcues-opener-laptop.mp4',
+    mobileSrc: 'opener/assetcues-opener-mobile.mp4'
+  };
+  var film = null;
+
+  function getFilm() {
+    if (film || !window.AssetCuesOpener) return film;
+    film = window.AssetCuesOpener.create(OPENER);
+    return film;
+  }
+
   function getScreen() {
     if (screen || !window.AssetCuesSignin) return screen;
     screen = window.AssetCuesSignin.create({
@@ -124,6 +140,9 @@
       title: 'Sign in',
       buttonLabel: 'Unlock',
       verify: function (password) {
+        // Still inside the user's click or key press: the film may then start with sound.
+        var opener = getFilm();
+        if (opener) opener.prime();
         return verify(password).then(function (ok) {
           // Saved at once: a reload during the animation does not ask again.
           if (ok) setUnlocked(true);
@@ -137,6 +156,9 @@
 
   function showOverlay() {
     document.body.classList.add('is-locked');
+    // The film loads while the password is typed, so it can start right after the unlock.
+    var opener = getFilm();
+    if (opener) opener.preload();
     var ui = getScreen();
     if (ui) {
       ui.open();
@@ -159,11 +181,18 @@
     });
   }
 
+  function sayUnlocked() {
+    if (AA.toast) AA.toast('Unlocked', { type: 'success', ms: 1800 });
+  }
+
   /** Right password. Called by the sign-in screen as it starts to fade away. */
   function finishUnlock() {
     setUnlocked(true);
     document.body.classList.remove('is-locked');
-    if (AA.toast) AA.toast('Unlocked', { type: 'success', ms: 1800 });
+    // The film covers the page while it starts up behind it; "Unlocked" is said once the film is gone.
+    var opener = getFilm();
+    if (opener) opener.play(sayUnlocked);
+    else sayUnlocked();
     var cb = readyCallback;
     readyCallback = null;
     if (cb) cb();
