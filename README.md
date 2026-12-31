@@ -216,11 +216,13 @@ After the right password, the blue sweep and the tick play as before, then a 10-
 - **Skip:** the skip arrow (or the `Esc` key) closes the film at once.
 - **Tab key:** while the film is up, Tab moves only between the film's two buttons, never to the page behind it.
 - **Screen shape:** tall screens (phones held upright) get `assetcues-opener-mobile.mp4`, all others `assetcues-opener-laptop.mp4`.
+- **Size:** the film sits in the middle of the window at 80% of the size that would fill it, and no part of the film is cut off. The 80% is `--acx-zoom` at the top of `opener/opener.css` (`1` = as large as it takes to fill the window).
+- **No box around the film:** the margin around the film has the film's own background (a soft gradient that turns white at the logo ending), and the film's edges fade softly into it. So the film does not show as a rectangle.
 - **Loading:** the film loads while the lock screen is up. If it has not started 4 seconds after the unlock, or its file cannot be loaded, the page opens without it.
 - **Animations turned off** (`prefers-reduced-motion`): the film is not played.
 - **"Unlocked"** is shown once the film is gone.
 
-To change the film, replace the two files in `opener/` and keep their names, or change the names in `OPENER` at the top of the film part of `js/lock.js`. A film with other colours or another length also needs its values set: the two background colours at the top of `opener/opener.css`, and `LIGHT_FROM_SEC` and `RESTART_UNTIL_SEC` at the top of `opener/opener.js`. To take the film out, remove the `opener/opener.js` script line from the four pages: the unlock then goes straight to the page.
+To change the film, replace the two files in `opener/` and keep their names, or change the names in `OPENER` at the top of the film part of `js/lock.js`. A film with other colours or another length also needs its values set: the three margin colours (`--acx-margin-dark`, `--acx-margin-light`, `--acx-margin-end`) at the top of `opener/opener.css`, and `WHITE_FROM_SEC` (the second at which the film's background starts to turn white) and `RESTART_UNTIL_SEC` at the top of `opener/opener.js`. To take the film out, remove the `opener/opener.js` script line from the four pages: the unlock then goes straight to the page.
 
 ---
 

@@ -22,7 +22,7 @@
   var SOUND_FADE_MS = 400;   // the sound fading out as the film closes
 
   /* Places in the film, in seconds. */
-  var LIGHT_FROM_SEC = 0;    // from here on the film's background is light: this film is light from its start
+  var WHITE_FROM_SEC = 8.42; // here the film's background starts to turn white, for the logo: the margin turns white with it
   var RESTART_UNTIL_SEC = 8; // turning the sound on starts the film again, unless it is already this far
 
   function make(tag, cls, text) {
@@ -109,6 +109,7 @@
     var startTimer = 0;
     var endTimer = 0;
     var fadeFrame = 0;
+    var marginFrame = 0;
 
     function attach() {
       if (attached) return;
@@ -138,6 +139,19 @@
     }
     showSound();
 
+    /** The margin around the film is white while the film's own background is (opener.css fades it). */
+    function showMargin() {
+      box.classList.toggle('acx--end', video.currentTime >= WHITE_FROM_SEC);
+    }
+
+    /** Looked at on every screen frame while the film is up, so the margin changes together with the film. */
+    function watchMargin() {
+      marginFrame = 0;
+      if (!active) return;
+      showMargin();
+      marginFrame = root.requestAnimationFrame(watchMargin);
+    }
+
     /** The page is never held up: a film that does not get going is closed. */
     function armStartTimer() {
       root.clearTimeout(startTimer);
@@ -162,12 +176,13 @@
       root.clearTimeout(startTimer);
       root.clearTimeout(endTimer);
       if (fadeFrame) { root.cancelAnimationFrame(fadeFrame); fadeFrame = 0; }
+      if (marginFrame) { root.cancelAnimationFrame(marginFrame); marginFrame = 0; }
       try { video.pause(); } catch (e) { /* ignore */ }
       if (box.contains(document.activeElement)) {
         try { document.activeElement.blur(); } catch (e2) { /* ignore */ }
       }
       box.hidden = true;
-      box.classList.remove('acx--on', 'acx--play', 'acx--lite', 'acx--bye');
+      box.classList.remove('acx--on', 'acx--play', 'acx--end', 'acx--bye');
       active = false;
       closing = false;
       var done = onGone;
@@ -235,7 +250,7 @@
         video.volume = 1;
         // Heard from its start, unless the film is nearly over.
         try { if (video.currentTime < RESTART_UNTIL_SEC) video.currentTime = 0; } catch (e) { /* ignore */ }
-        box.classList.remove('acx--lite');
+        showMargin();
         var withSound;
         try { withSound = video.play(); } catch (e2) { withSound = null; }
         quiet(withSound, function () {
@@ -252,14 +267,20 @@
 
     skip.addEventListener('click', function () { close(); });
 
+    // The film's shape (wide laptop film or tall mobile film) goes to opener.css, which sizes the film by it.
+    video.addEventListener('loadedmetadata', function () {
+      if (video.videoWidth && video.videoHeight) {
+        box.style.setProperty('--acx-ratio', (video.videoWidth / video.videoHeight).toFixed(4));
+      }
+    });
     video.addEventListener('playing', function () {
       if (!active || closing || video.paused) return;
       root.clearTimeout(startTimer);
       box.classList.add('acx--play');
     });
+    // Also here, for a browser tab that draws no screen frames (a tab in the background).
     video.addEventListener('timeupdate', function () {
-      if (!active) return;
-      box.classList.toggle('acx--lite', video.currentTime >= LIGHT_FROM_SEC);
+      if (active) showMargin();
     });
     video.addEventListener('waiting', function () {
       if (active && !closing) armStartTimer();
@@ -314,7 +335,7 @@
         closing = false;
         onGone = onDone;
 
-        box.classList.remove('acx--on', 'acx--play', 'acx--lite', 'acx--bye');
+        box.classList.remove('acx--on', 'acx--play', 'acx--end', 'acx--bye');
         box.hidden = false;
         document.documentElement.classList.add('acx-lock');
         // Heard before the page's own key handlers, wherever the page has put the typing cursor.
@@ -329,6 +350,7 @@
         video.volume = 1;
         showSound();
         start();
+        if (!marginFrame) marginFrame = root.requestAnimationFrame(watchMargin);
       },
 
       isPlaying: function () { return active; },

@@ -4,14 +4,24 @@
 .acx {
   /* Above everything on the page: the sign-in screen and the toasts too. */
   --acx-z: 1000;
-  --acx-start: #E6EEFB;   /* shown before the film's first picture */
-  --acx-light: #e3ebfd;   /* the film's own background: shown around the film in squarish windows */
+  /* The margin around the film has the film's own background, so the film does not show as a box.
+     That background is a soft gradient, darker at the bottom left and lighter at the top right,
+     and white at the film's ending (the logo). These values belong to this film. */
+  --acx-margin-dark: #d6e2f6;
+  --acx-margin-light: #e9f1fb;
+  --acx-margin-end: #fcfffc;
+  /* How much of the film's width and height, at each edge, fades softly into the margin. */
+  --acx-feather: 4%;
+  /* The film's size. 1 = as large as it takes to fill the window; 0.8 = 20% smaller than that. */
+  --acx-zoom: 0.8;
+  /* The film's shape, width divided by height. opener.js sets it from the film that is loaded. */
+  --acx-ratio: 1.7778;
 
   position: fixed;
   inset: 0;
   z-index: var(--acx-z);
   overflow: hidden;
-  background: var(--acx-start);
+  background: var(--acx-margin-end);
   clip-path: inset(0 0 0 0);
   opacity: 0;
   transition: opacity 200ms ease;
@@ -25,9 +35,20 @@
 /* Shown: fades in over the page (or over the sign-in screen as that fades away). */
 .acx--on { opacity: 1; }
 
-.acx--lite { background: var(--acx-light); }
+/* The margin: the gradient lies over the white of the ending. At the ending it fades away in
+   the same 0.3 seconds in which the film itself turns white (opener.js sets acx--end then). */
+.acx::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top right, var(--acx-margin-dark), var(--acx-margin-light));
+  transition: opacity 300ms linear;
+}
 
-/* Closing: wiped away upwards, onto the page. The time is WIPE_MS in opener.js. */
+.acx--end::before { opacity: 0; }
+
+/* Closing: wiped away upwards, onto the page. opener.js takes the film away a little after
+   the wipe has ended (WIPE_END_MS there). */
 .acx--bye {
   clip-path: inset(0 0 100% 0);
   transition: clip-path 750ms cubic-bezier(.76, 0, .18, 1);
@@ -37,24 +58,37 @@
 html.acx-lock,
 html.acx-lock body { overflow: hidden !important; }
 
-/* ——— The film ——— */
+/* ——— The film ———
+   Shown in the middle of the window, with the margin around it. Its width is --acx-zoom times
+   the width that would fill the window, and never more than fits: no part of the film is cut
+   off, in a window of any shape. Its four edges fade softly into the margin (the mask below),
+   so no hard line shows where the film ends. */
 .acx__video {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  left: 50%;
+  top: 50%;
+  width: min(100vw, 100vh * var(--acx-ratio), var(--acx-zoom) * max(100vw, 100vh * var(--acx-ratio)));
+  /* The same with the height that is really visible on a phone (its address bar comes and goes). */
+  width: min(100dvw, 100dvh * var(--acx-ratio), var(--acx-zoom) * max(100dvw, 100dvh * var(--acx-ratio)));
+  height: auto;
+  aspect-ratio: var(--acx-ratio);
+  transform: translate(-50%, -50%);
+  object-fit: contain;
   opacity: 0;
   transition: opacity 150ms;
+  /* Two fades, left-to-right and top-to-bottom; the film shows where both let it through. */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 var(--acx-feather), #000 calc(100% - var(--acx-feather)), transparent),
+    linear-gradient(to bottom, transparent, #000 var(--acx-feather), #000 calc(100% - var(--acx-feather)), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, #000 var(--acx-feather), #000 calc(100% - var(--acx-feather)), transparent),
+    linear-gradient(to bottom, transparent, #000 var(--acx-feather), #000 calc(100% - var(--acx-feather)), transparent);
+  mask-composite: intersect;
 }
 
 /* The picture shows once it really plays, never as a frozen first frame. */
 .acx--play .acx__video { opacity: 1; }
-
-/* Squarish windows: the whole film is shown, with the background colour around it. */
-@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
-  .acx__video { object-fit: contain; }
-}
 
 /* ——— The two buttons ——— */
 .acx__ui {
