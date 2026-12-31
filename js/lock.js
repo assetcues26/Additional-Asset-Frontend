@@ -117,9 +117,11 @@
   /* ——— The opener film ———
      Played by opener/opener.js after every unlock: the sign-in screen's blue sweep and tick come
      first, then the film, then the page. It is not played where no password is asked (moving
-     between the pages, a reload). Tall screens get the mobile film. */
+     between the pages, a reload). Tall screens get the mobile film. Sharp, large screens get the
+     4K film, all other wide screens the full HD one (opener.js chooses). */
   var OPENER = {
     laptopSrc: 'opener/assetcues-opener-laptop.mp4',
+    laptop4kSrc: 'opener/assetcues-opener-laptop-4k.mp4',
     mobileSrc: 'opener/assetcues-opener-mobile.mp4'
   };
   var film = null;

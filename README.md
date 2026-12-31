@@ -207,7 +207,7 @@ The password box has an eye button: it shows or hides what was typed. The box go
 
 ### Opener film (after every unlock)
 
-After the right password, the blue sweep and the tick play as before, then a 10-second AssetCues film covers the page, and then the page shows. The film is in `opener/` (`opener.css`, `opener.js` and the two video files); `js/lock.js` plays it.
+After the right password, the blue sweep and the tick play as before, then a 10-second AssetCues film covers the page, and then the page shows. The film is in `opener/` (`opener.css`, `opener.js` and the three video files); `js/lock.js` plays it.
 
 - **When it plays:** every time the password is typed and accepted, on any of the four pages. That is the first unlock in a browser tab, and again after each press of the header lock icon.
 - **When it does not play:** moving between the hub and the modules, or reloading a page. No password is asked there.
@@ -215,14 +215,26 @@ After the right password, the blue sweep and the tick play as before, then a 10-
 - **Sound:** it starts with sound. The loudspeaker button turns the sound off and on: it shows waves while the sound is on and a cross while it is off. A browser that refuses sound (Safari may) gets a silent start, with the cross showing.
 - **Skip:** the skip arrow (or the `Esc` key) closes the film at once.
 - **Tab key:** while the film is up, Tab moves only between the film's two buttons, never to the page behind it.
-- **Screen shape:** tall screens (phones held upright) get `assetcues-opener-mobile.mp4`, all others `assetcues-opener-laptop.mp4`.
+- **Which film:** there are three files of the same film.
+  - Tall screens (phones held upright) get `assetcues-opener-mobile.mp4`.
+  - Wide screens get `assetcues-opener-laptop.mp4` (full HD).
+  - Sharp, large screens get `assetcues-opener-laptop-4k.mp4` (4K, twice the size of the full HD file). That is a screen on which the film is drawn on more than 1920 screen pixels across: a 4K or 1440p monitor, or a sharp laptop screen. A normal full HD laptop cannot show more detail than the full HD film, so it gets that one. A phone held sideways (a window under 1024 px wide) also gets full HD.
+- **4K and the connection:** the 4K film is not used when data saving is on in the browser, or when the browser reports a connection slower than 8 Mbit/s. That report is the browser's own guess (Chrome and Edge give one; Safari and Firefox do not), and it can be low on a good connection, for example in a freshly started browser. A sharp screen then gets the full HD film. To stop using the guess, set `FAST_FROM_MBIT` at the top of `opener/opener.js` to `0`.
 - **Size:** the film sits in the middle of the window at 80% of the size that would fill it, and no part of the film is cut off. The 80% is `--acx-zoom` at the top of `opener/opener.css` (`1` = as large as it takes to fill the window).
-- **No box around the film:** the margin around the film has the film's own background (a soft gradient that turns white at the logo ending), and the film's edges fade softly into it. So the film does not show as a rectangle.
+- **No box around the film:** the margin around the film has the film's own background (a soft gradient that turns white at the logo ending, in step with the film), and the film's edges fade softly into it. So the film does not show as a rectangle.
 - **Loading:** the film loads while the lock screen is up. If it has not started 4 seconds after the unlock, or its file cannot be loaded, the page opens without it.
+- **Loading the 4K film:** if it has not started 2.5 seconds after the unlock, or its file cannot be loaded, the full HD film plays in its place (and gets its own 4 seconds). Full HD then stays the film for wide screens until the page is reloaded.
 - **Animations turned off** (`prefers-reduced-motion`): the film is not played.
 - **"Unlocked"** is shown once the film is gone.
 
-To change the film, replace the two files in `opener/` and keep their names, or change the names in `OPENER` at the top of the film part of `js/lock.js`. A film with other colours or another length also needs its values set: the three margin colours (`--acx-margin-dark`, `--acx-margin-light`, `--acx-margin-end`) at the top of `opener/opener.css`, and `WHITE_FROM_SEC` (the second at which the film's background starts to turn white) and `RESTART_UNTIL_SEC` at the top of `opener/opener.js`. To take the film out, remove the `opener/opener.js` script line from the four pages: the unlock then goes straight to the page.
+To change the film, replace the three files in `opener/` and keep their names, or change the names in `OPENER` at the top of the film part of `js/lock.js` (leave `laptop4kSrc` out to have no 4K film). A film with other colours or another length also needs its values set:
+
+- in `opener/opener.css`: the three margin colours at the top (`--acx-margin-dark`, `--acx-margin-light`, `--acx-margin-end`), and the full HD film's own `--acx-margin-end` just below them (its white is a hair greyer than that of the other two files);
+- in `opener/opener.js`: `WHITE_FROM_SEC` and `WHITE_BY_SEC` (the seconds between which the film's background turns white) and `RESTART_UNTIL_SEC`.
+
+The rules for the 4K film are four values at the top of `opener/opener.js`: `SHARP_FROM_PX`, `LARGE_FROM_PX`, `FAST_FROM_MBIT` and `START_WAIT_4K_MS`.
+
+To take the film out, remove the `opener/opener.js` script line from the four pages: the unlock then goes straight to the page.
 
 ---
 
@@ -288,15 +300,16 @@ signin/                    # The sign-in (lock) screen: a self-contained piece, 
 
 opener/                    # The film played after every unlock, used by all four pages
   opener.css  opener.js    # The film's screen, its Skip and sound buttons
-  assetcues-opener-laptop.mp4   # The film for wide screens (4.5 MB)
-  assetcues-opener-mobile.mp4   # The film for tall screens (2.8 MB)
+  assetcues-opener-laptop.mp4      # The film for wide screens, full HD (6.5 MB)
+  assetcues-opener-laptop-4k.mp4   # The same in 4K, for sharp, large screens (13.5 MB)
+  assetcues-opener-mobile.mp4      # The film for tall screens (7.9 MB)
 ```
 
 | Asset | Role |
 |-------|------|
 | `assetcues-logo.png` | Header + favicon; brand blue ≈ `#374EA1` |
 | `assetcues-animation.webm` | Idle showcase ambient hero. Processing uses a CSS scan over the user’s photo. Respects `prefers-reduced-motion`. |
-| `opener/assetcues-opener-*.mp4` | The film after every unlock (10 seconds, with sound, on a light background). See "Opener film" under "Access lock". |
+| `opener/assetcues-opener-*.mp4` | The film after every unlock (10 seconds, with sound, on a light background), in three files: full HD, 4K and mobile. See "Opener film" under "Access lock". |
 
 ---
 

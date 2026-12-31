@@ -35,17 +35,20 @@
 /* Shown: fades in over the page (or over the sign-in screen as that fades away). */
 .acx--on { opacity: 1; }
 
-/* The margin: the gradient lies over the white of the ending. At the ending it fades away in
-   the same 0.3 seconds in which the film itself turns white (opener.js sets acx--end then). */
+/* The full HD film's white is a hair greyer than that of the 4K and the mobile film (measured on
+   screen). opener.js says which film is loaded. */
+.acx[data-film="laptop"] { --acx-margin-end: #fcfcfc; }
+
+/* The margin: the gradient lies over the white of the ending. Where the film itself turns white,
+   the gradient fades away with it: opener.js sets --acx-margin-show from the place in the film
+   (1 = the gradient shows fully, 0 = white). */
 .acx::before {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(to top right, var(--acx-margin-dark), var(--acx-margin-light));
-  transition: opacity 300ms linear;
+  opacity: var(--acx-margin-show, 1);
 }
-
-.acx--end::before { opacity: 0; }
 
 /* Closing: wiped away upwards, onto the page. opener.js takes the film away a little after
    the wipe has ended (WIPE_END_MS there). */

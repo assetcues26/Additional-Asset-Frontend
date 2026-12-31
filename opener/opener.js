@@ -4,7 +4,7 @@
    It knows nothing about the page behind it. The page says when to play the film and is told
    when the film is gone. Here it is played by js/lock.js, after every unlock.
 
-   var film = AssetCuesOpener.create({ laptopSrc: '…mp4', mobileSrc: '…mp4' });
+   var film = AssetCuesOpener.create({ laptopSrc: '…mp4', laptop4kSrc: '…mp4', mobileSrc: '…mp4' });
    film.preload();           // start loading the film early (optional)
    film.prime();             // inside a click or key press: lets the film start with sound later
    film.play(function () {   // play it; the function is called when the film is gone
@@ -17,13 +17,22 @@
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
   /* Timings, in milliseconds. */
-  var START_WAIT_MS = 4000;  // a film that has not started, or has stopped to load, is given up after this
-  var WIPE_END_MS = 850;     // the film is taken away this long after the wipe began (the wipe is 750 in opener.css)
-  var SOUND_FADE_MS = 400;   // the sound fading out as the film closes
+  var START_WAIT_MS = 4000;     // a film that has not started, or has stopped to load, is given up after this
+  var START_WAIT_4K_MS = 2500;  // the 4K film gets this long to start; then the full HD film is played in its place
+  var WIPE_END_MS = 850;        // the film is taken away this long after the wipe began (the wipe is 750 in opener.css)
+  var SOUND_FADE_MS = 400;      // the sound fading out as the film closes
 
   /* Places in the film, in seconds. */
-  var WHITE_FROM_SEC = 8.42; // here the film's background starts to turn white, for the logo: the margin turns white with it
-  var RESTART_UNTIL_SEC = 8; // turning the sound on starts the film again, unless it is already this far
+  var WHITE_FROM_SEC = 8.455; // here the film's background starts to turn white, for the logo: the margin turns white with it
+  var WHITE_BY_SEC = 8.715;   // and here it is fully white (measured from the film's own pictures)
+  var RESTART_UNTIL_SEC = 8;  // turning the sound on starts the film again, unless it is already this far
+
+  /* The 4K film is about twice the size of the full HD one, so it goes only where its detail can
+     be seen and where it can load in time. */
+  var SHARP_FROM_PX = 1920;  // the film must be drawn on more screen pixels across than this (the width of the full HD film)
+  var LARGE_FROM_PX = 1024;  // and the window must be at least this wide: a phone held sideways is sharp, but small
+  var FAST_FROM_MBIT = 8;    // a connection the browser reports as slower than this gets the full HD film
+  var LAPTOP_RATIO = 16 / 9; // the shape of the two laptop films, width divided by height
 
   function make(tag, cls, text) {
     var node = document.createElement(tag);
@@ -50,9 +59,11 @@
   }
 
   /**
-   * @param {{laptopSrc: string, mobileSrc?: string, label?: string}} opts
-   *   laptopSrc: the film for wide screens. mobileSrc: the film for tall screens (laptopSrc when
-   *   left out). label: what a screen reader calls the film.
+   * @param {{laptopSrc: string, laptop4kSrc?: string, mobileSrc?: string, label?: string}} opts
+   *   laptopSrc: the film for wide screens, in full HD. laptop4kSrc: the same film in 4K, for
+   *   sharp, large screens (laptopSrc when left out, and when the 4K film does not get going).
+   *   mobileSrc: the film for tall screens (a laptop film when left out). label: what a screen
+   *   reader calls the film.
    */
   function create(opts) {
     opts = opts || {};
@@ -105,11 +116,15 @@
     var current = '';      // the film file the video element holds now
     var active = false;    // the film is up (playing or closing)
     var closing = false;
+    var started = false;   // the film has begun to play in this showing
+    var laptopPick = '';   // the laptop film chosen for this lock screen: full HD or 4K
+    var no4k = false;      // the 4K film did not get going on this page: full HD from now on
     var onGone = null;
     var startTimer = 0;
     var endTimer = 0;
     var fadeFrame = 0;
     var marginFrame = 0;
+    var marginShown = -1;  // how much of the margin's colour shows now (1 = all of it, 0 = white), as last set
 
     function attach() {
       if (attached) return;
@@ -117,16 +132,47 @@
       document.body.appendChild(box);
     }
 
+    /** How many screen pixels across a laptop film is drawn on in this window (the sizing rule of opener.css). */
+    function filmPixels() {
+      var w = root.innerWidth;
+      var h = root.innerHeight;
+      var zoom = parseFloat(root.getComputedStyle(box).getPropertyValue('--acx-zoom')) || 1;
+      var shown = Math.min(w, h * LAPTOP_RATIO, zoom * Math.max(w, h * LAPTOP_RATIO));
+      return shown * (root.devicePixelRatio || 1);
+    }
+
+    /** True where the 4K film is worth its size: a sharp, large screen, and no sign of a slow or data-saving connection. */
+    function wants4k() {
+      if (!opts.laptop4kSrc || no4k) return false;
+      var net = root.navigator.connection || {}; // not every browser tells; one that does not gets the 2.5-second rule only
+      if (net.saveData) return false;
+      if (net.downlink && net.downlink < FAST_FROM_MBIT) return false;
+      return root.innerWidth >= LARGE_FROM_PX && filmPixels() > SHARP_FROM_PX;
+    }
+
+    /** The laptop film for this lock screen. Chosen once, so a film that is already loading is not thrown away. */
+    function laptopSrc() {
+      if (!laptopPick) laptopPick = wants4k() ? opts.laptop4kSrc : (opts.laptopSrc || '');
+      return laptopPick;
+    }
+
     /** The film that fits the screen now: tall screens get the mobile one. */
     function wantedSrc() {
       var tall = root.innerHeight > root.innerWidth;
-      return (tall && opts.mobileSrc) || opts.laptopSrc || '';
+      return (tall && opts.mobileSrc) || laptopSrc();
+    }
+
+    /** True while the video element holds the 4K film. */
+    function is4k() {
+      return !!opts.laptop4kSrc && current === opts.laptop4kSrc;
     }
 
     function setSource() {
       var src = wantedSrc();
       if (!src || src === current) return;
       current = src;
+      // Which film it is, for opener.css: the films' whites differ by a hair.
+      box.setAttribute('data-film', src === opts.mobileSrc ? 'mobile' : (src === opts.laptop4kSrc ? 'laptop-4k' : 'laptop'));
       video.src = src;
     }
 
@@ -139,9 +185,14 @@
     }
     showSound();
 
-    /** The margin around the film is white while the film's own background is (opener.css fades it). */
+    /** The margin around the film turns white together with the film's own background: it
+        follows the place in the film, so the two stay alike all through the change. */
     function showMargin() {
-      box.classList.toggle('acx--end', video.currentTime >= WHITE_FROM_SEC);
+      var k = (video.currentTime - WHITE_FROM_SEC) / (WHITE_BY_SEC - WHITE_FROM_SEC);
+      var show = Math.round((1 - Math.min(1, Math.max(0, k))) * 100) / 100;
+      if (show === marginShown) return;
+      marginShown = show;
+      box.style.setProperty('--acx-margin-show', String(show));
     }
 
     /** Looked at on every screen frame while the film is up, so the margin changes together with the film. */
@@ -152,10 +203,24 @@
       marginFrame = root.requestAnimationFrame(watchMargin);
     }
 
-    /** The page is never held up: a film that does not get going is closed. */
+    /** The page is never held up: a film that does not get going is closed. The 4K film gets
+        less time to start, and the full HD film then takes its place. */
     function armStartTimer() {
       root.clearTimeout(startTimer);
-      startTimer = root.setTimeout(function () { close(); }, START_WAIT_MS);
+      if (is4k() && !started) startTimer = root.setTimeout(fullHd, START_WAIT_4K_MS);
+      else startTimer = root.setTimeout(function () { close(); }, START_WAIT_MS);
+    }
+
+    /** The 4K film did not get going: the full HD film takes its place, now and for the rest of this page's life. */
+    function fullHd() {
+      no4k = true;
+      laptopPick = '';
+      if (!active) { setSource(); return; } // not on show: only loaded, ready for the unlock
+      if (closing) return;
+      setSource();
+      if (!current || is4k()) { close(true); return; } // there is no full HD film to fall back on
+      armStartTimer();
+      start();
     }
 
     function fadeSound() {
@@ -182,9 +247,10 @@
         try { document.activeElement.blur(); } catch (e2) { /* ignore */ }
       }
       box.hidden = true;
-      box.classList.remove('acx--on', 'acx--play', 'acx--end', 'acx--bye');
+      box.classList.remove('acx--on', 'acx--play', 'acx--bye');
       active = false;
       closing = false;
+      started = false;
       var done = onGone;
       onGone = null;
       if (typeof done === 'function') {
@@ -224,6 +290,7 @@
 
     /** Starts the film with sound. A browser that refuses sound gets a silent start: the loudspeaker shows a cross. */
     function start() {
+      var at = current; // an answer that comes after the film file was changed is about the old file: ignored
       var attempt;
       try {
         attempt = video.play();
@@ -232,13 +299,18 @@
         return;
       }
       quiet(attempt, function (err) {
-        if (!active || closing) return;
+        if (!active || closing || current !== at) return;
         if (!err || err.name !== 'NotAllowedError' || video.muted) return;
         video.muted = true;
         showSound();
         var silent;
         try { silent = video.play(); } catch (e2) { close(true); return; }
-        quiet(silent, function () { if (active && !closing) close(true); });
+        quiet(silent, function (err2) {
+          if (!active || closing || current !== at) return;
+          if (err2 && err2.name === 'AbortError') return; // only interrupted: the start timer still watches over it
+          if (is4k() && !started) fullHd();
+          else close(true);
+        });
       });
     }
 
@@ -275,6 +347,7 @@
     });
     video.addEventListener('playing', function () {
       if (!active || closing || video.paused) return;
+      started = true;
       root.clearTimeout(startTimer);
       box.classList.add('acx--play');
     });
@@ -282,13 +355,18 @@
     video.addEventListener('timeupdate', function () {
       if (active) showMargin();
     });
+    // A film that has stopped to load. One that has not started yet keeps the time it was given.
     video.addEventListener('waiting', function () {
-      if (active && !closing) armStartTimer();
+      if (active && !closing && started) armStartTimer();
     });
     video.addEventListener('ended', function () {
       if (active) close();
     });
     video.addEventListener('error', function () {
+      if (!video.error) return; // a late report about a film file that was already replaced
+      var was4k = is4k();
+      if (was4k && !started) { fullHd(); return; } // the 4K film cannot be loaded or shown: full HD in its place
+      if (was4k) { no4k = true; laptopPick = ''; }
       current = ''; // the next play tries the file again
       if (active) close(true);
     });
@@ -298,6 +376,7 @@
       preload: function () {
         if (active || reducedMotion()) return;
         attach();
+        laptopPick = ''; // chosen afresh each time: the window may have changed since the last film
         setSource();
       },
 
@@ -325,17 +404,20 @@
        */
       play: function (onDone) {
         if (active) return;
-        if (!wantedSrc() || reducedMotion()) {
+        if (!reducedMotion()) {
+          attach();
+          setSource();
+        }
+        if (!current || reducedMotion()) {
           if (typeof onDone === 'function') onDone();
           return;
         }
-        attach();
-        setSource();
         active = true;
         closing = false;
+        started = false;
         onGone = onDone;
 
-        box.classList.remove('acx--on', 'acx--play', 'acx--end', 'acx--bye');
+        box.classList.remove('acx--on', 'acx--play', 'acx--bye');
         box.hidden = false;
         document.documentElement.classList.add('acx-lock');
         // Heard before the page's own key handlers, wherever the page has put the typing cursor.
@@ -346,6 +428,7 @@
 
         armStartTimer();
         try { if (video.currentTime) video.currentTime = 0; } catch (e2) { /* ignore */ }
+        showMargin();
         video.muted = false;
         video.volume = 1;
         showSound();
